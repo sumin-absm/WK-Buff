@@ -1,0 +1,60 @@
+{
+  "name": "nappo-meter",
+  "version": "0.9.4",
+  "author": "Snow",
+  "main": "./out/main/main.js",
+  "win": {
+    "target": [
+      {
+        "target": "nsis",
+        "arch": [
+          "x64"
+        ]
+      }
+    ]
+  },
+  "scripts": {
+    "start": "electron-vite preview",
+    "dev": "electron-vite dev",
+    "debug": "electron-vite dev -- -debug",
+    "debuglog": "electron-vite dev -- log -debug",
+    "devsample": "electron-vite dev -- sampleData.gz",
+    "devsampledbg": "electron-vite dev -- -log -debug sampleData.gz",
+    "generateHash": "npx ts-node scripts/generateFileHash.ts",
+    "srGenGameData": "npx ts-node gameData/sr/generateGameData.ts",
+    "generateWorkerJs": "npx ts-node scripts/generateWorkerJs.ts",
+    "build": "npm run generateWorkerJs && npm run srGenGameData && npm run generateHash && electron-vite build",
+    "postinstall": "electron-builder install-app-deps",
+    "cooldownwinmode": "npx ts-node scripts/generateCooldownWinMode.ts",
+    "unpackasar": "npx @electron/asar extract dist/win-unpacked/resources/app.asar ./unpackasar",
+    "clean:win32": "if exist dist rd /s /q dist & if exist dist rd /s /q unpackasar",
+    "clean:darwin": "rm -rf dist unpackasar",
+    "clean:linux": "rm -rf dist unpackasar",
+    "clean": "node -e \"require('child_process').exec(process.platform === 'win32' ? 'npm run clean:win32' : 'npm run clean:' + (process.platform === 'darwin' ? 'darwin' : 'linux'))\"",
+    "build:win": "npm run clean && npm run cooldownwinmode 0 && npm run build && electron-builder --win --config && npm run unpackasar",
+    "build:cd:win": "npm run clean && npm run cooldownwinmode 1 && npm run build && electron-builder --win --config && npm run unpackasar",
+    "electrontest": "npm run build && electron-builder --win --config",
+    "build:linux": "npm run build && electron-builder --linux --config"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.26.0",
+    "@types/jquery": "^3.5.29",
+    "adm-zip": "^0.6.0",
+    "baseline-browser-mapping": "^2.9.18",
+    "electron": "^40.0.0",
+    "electron-builder": "^26.4.0",
+    "electron-vite": "^5.0.0",
+    "eslint": "^10.8.0",
+    "terser": "^5.46.0",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.8.3",
+    "typescript-eslint": "^8.32.0"
+  },
+  "dependencies": {
+    "express": "^5.2.1",
+    "jquery": "^4.0.0",
+    "long": "^5.3.2",
+    "srserver": "git+ssh://git@github.com:s-now25/srserver.git#nappo",
+    "stream-json": "^1.9.1"
+  }
+}

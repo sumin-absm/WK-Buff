@@ -1,0 +1,3 @@
+[submodule "bpdm"]
+	path = bpdm
+	url = git@git.kuro:gamemod/BlueProDPSMeter.git

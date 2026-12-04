@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="
+    default-src 'self';
+    script-src 'self' https://code.jquery.com/;
+    style-src-attr 'self' 'unsafe-inline';
+    ">
+    <link rel="stylesheet" href="main.css" />
+    <link rel="stylesheet" href="titleBar.css" />
+    <link rel="stylesheet" href="loading.css" />
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <base href="./">
+  </head>
+  <body>
+    <div class="titleBar preventSelect">
+      <div class="titleBarText"></div>
+      <div class="titleBarButton titleBarButtonRight" id="exitButton">
+        <svg xmlns="http://www.w3.org/2000/svg" height="16" width="16" viewBox="0 0 512 512"><path d="M256 48a208 208 0 1 1 0 416 208 208 0 1 1 0-416zm0 464A256 256 0 1 0 256 0a256 256 0 1 0 0 512zM175 175c-9.4 9.4-9.4 24.6 0 33.9l47 47-47 47c-9.4 9.4-9.4 24.6 0 33.9s24.6 9.4 33.9 0l47-47 47 47c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-47-47 47-47c9.4-9.4 9.4-24.6 0-33.9s-24.6-9.4-33.9 0l-47 47-47-47c-9.4-9.4-24.6-9.4-33.9 0z"/>
+          <title>Exit</title>
+        </svg>
+      </div>
+      <div class="titleBarButton titleBarButtonRight" id="minimizeButton">
+        <svg xmlns="http://www.w3.org/2000/svg" height="16" width="16" viewBox="0 0 512 512"><path d="M471.695 411.923v47.823a6.913 6.913 0 0 1-6.913 6.913H47.217a6.913 6.913 0 0 1-6.913-6.913v-47.823a6.913 6.913 0 0 1 6.913-6.913h417.566a6.913 6.913 0 0 1 6.912 6.913z"></path>
+          <title>Minimize</title>
+        </svg>
+      </div>
+
+      <div class="titleBarButtonRight appVersion"></div>
+    </div>
+    <div class="mainWindow scrollable" id="breakdown">
+      <div class="meter" id="meter">
+        <div class="loadingWrapper"><div class="lds-dual-ring"></div></div>
+      </div>
+    </div>
+    <script type="module" src="./renderer.ts"></script>
+  </body>
+</html>

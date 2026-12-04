@@ -1,0 +1,64 @@
+body {
+  overflow: hidden;
+  margin: 0px;
+  font-family: Helvetica, Arial, sans-serif;
+}
+
+.preventSelect {
+  -webkit-user-select: none; /* Safari */
+  -ms-user-select: none; /* IE 10 and IE 11 */
+  user-select: none; /* Standard syntax */
+}
+
+.statWindow {
+  float: left;
+  padding: 10px;
+  /* background-color: #ff0000; */
+  transform-origin: 100% 0%;
+}
+
+.statText {
+  /* font-size: 20px; */
+  /* color: #f8f8f8; */
+  font-family: 'Verdana';
+  font-weight: 900;
+  text-shadow: 0 0 2px #1D1D8C, 0 0 3px #000000, 0 0 5px #000000, 0 0 7px #000000;
+}
+
+.alignRightText {
+  text-align: right;
+  padding-right: 10px;
+}
+
+.rowSeparator {
+  height: 8px;
+}
+
+.redFlash {
+  background: #00000000;
+  animation: redFlashAni 1.5s;
+}
+
+.greenFlash {
+  background: #00000000;
+  animation: greenFlashAni 1.5s;
+}
+
+@keyframes redFlashAni {
+  0% {
+    background: #fe5e55ff
+  }
+  100% {
+    background: #fe5e5500
+  }
+}
+
+@keyframes greenFlashAni {
+  0% {
+    background: #00c9b9ff
+  }
+  100% {
+    background: #00c9b900
+  }
+}
+

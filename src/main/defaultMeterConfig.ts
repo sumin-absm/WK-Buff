@@ -1,0 +1,18 @@
+export const DefaultMeterConfig = {
+  'disableMeterHotkey' : false,
+  'hideNames' : false,
+  'showUid' : false,
+  'preferShowBossOnlyEncounter' : false,
+  'endCombatTimeout' : 30000,
+  'hideEnemyList' : false,
+  'dpsFontSize' : '15px',
+  'formatDamageNumberDisable' : false,
+  'debugDummyModeNonSingleTarget' : false,
+  'dummyModeAutoEndDurationMs' : 181000,
+  'maxNumOfDisplayEnemy' : 4,
+  'srShowSeasonStrength' : true,
+  'srShowSeasonLevel' : false,
+  'locale' : 'en',
+  'showSelfFirst' : false,
+  'renderMeterInterval' : 300,
+}

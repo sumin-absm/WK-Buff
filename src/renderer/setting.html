@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Setting</title>
+    <meta http-equiv="Content-Security-Policy" content="
+    default-src 'self';
+    script-src 'self' https://code.jquery.com/;
+    style-src-attr 'self' 'unsafe-inline';
+    ">
+    <link rel="stylesheet" href="main.css" />
+    <link rel="stylesheet" href="titleBar.css" />
+    <link rel="stylesheet" href="toggleSwitch.css" />
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <base href="./">
+  </head>
+  <body>
+    <div class="titleBar preventSelect">
+      <div class="titleBarText"></div>
+      <div class="titleBarButton titleBarButtonRight" id="exitButton">
+        <svg xmlns="http://www.w3.org/2000/svg" height="16" width="16" viewBox="0 0 512 512"><path d="M256 48a208 208 0 1 1 0 416 208 208 0 1 1 0-416zm0 464A256 256 0 1 0 256 0a256 256 0 1 0 0 512zM175 175c-9.4 9.4-9.4 24.6 0 33.9l47 47-47 47c-9.4 9.4-9.4 24.6 0 33.9s24.6 9.4 33.9 0l47-47 47 47c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-47-47 47-47c9.4-9.4 9.4-24.6 0-33.9s-24.6-9.4-33.9 0l-47 47-47-47c-9.4-9.4-24.6-9.4-33.9 0z"/></svg>
+      </div>
+    </div>
+    <div class="mainWindow" id="settingWindow">
+      <div class="settingTableWrapper">
+        <table class="settingTable">
+          <thead>
+            <tr>
+              <th colspan=2 class="tdName">Settings</th>
+            </tr>
+          </thead>
+          <tbody class="singleRow">
+            <tr>
+              <td class="tdName"><div>Disable Meter Hotkey</div></td>
+              <td colspan=1><input type="checkbox" id="disableMeterHotkey" /><label for="disableMeterHotkey"></label></td>
+            </tr>
+            <tr>
+              <td class="tdName"><div>Hide Player Names</div></td>
+              <td colspan=1><input type="checkbox" id="hideNames" /><label for="hideNames"></label></td>
+            </tr>
+            <tr>
+              <td class="tdName"><div>Auto End Combat (Seconds)</div></td>
+              <td colspan=1><input type="text" id="endCombatTimeout" /></td>
+            </tr>
+            <tr>
+              <td class="tdName"><div>Reset Cooldown Window</div></td>
+              <td colspan=1><input type="checkbox" id="resetCooldownWin" /><label for="resetCooldownWin"></label></td>
+            </tr>
+            <tr>
+              <td class="tdName"><div>Hide Enemy List</div></td>
+              <td colspan=1><input type="checkbox" id="hideEnemyList" /><label for="hideEnemyList"></label></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="tableSeparator"></div>
+
+        <table class="settingTable">
+          <thead>
+            <tr>
+              <th colspan=2 class="tdName">Season 2 Settings</th>
+            </tr>
+          </thead>
+          <tbody class="singleRow">
+            <tr>
+              <td class="tdName"><div>Show Season Level</div></td>
+              <td colspan=1><input type="checkbox" id="srShowSeasonLevel" /><label for="srShowSeasonLevel"></label></td>
+            </tr>
+            <tr>
+              <td class="tdName"><div>Show Season Strength</div></td>
+              <td colspan=1><input type="checkbox" id="srShowSeasonStrength" /><label for="srShowSeasonStrength"></label></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="tableSeparator"></div>
+
+        <table class="settingTable debugSettings">
+          <thead>
+            <tr>
+              <th colspan=2 class="tdName">Debug Settings</th>
+            </tr>
+          </thead>
+          <tbody class="singleRow">
+            <tr class="debugSettings">
+              <td class="tdName"><div>Show Self First</div></td>
+              <td colspan=1><input type="checkbox" id="showSelfFirst" /><label for="showSelfFirst"></label></td>
+            </tr>
+            <tr class="debugSettings">
+              <td class="tdName"><div>Print Buff (Player)</div></td>
+              <td><input type="text" id="debugPrintBuffOfPlayer" /></td>
+            </tr>
+            <tr class="debugSettings">
+              <td class="tdName"><div>Print Buff (BuffId)</div></td>
+              <td><input type="text" id="debugPrintBuffOfBuffId" /></td>
+            </tr>
+
+            <!--
+            <tr>
+              <td class="tdName"><div>BLUEPROTOCOL Installed Location</div></td>
+              <td><input type="text" value="" size="30" class="gameLocationText" readonly /><input type="button" class="gameLocationPicker" value="Select" /></td>
+            </tr>
+            -->
+          </tbody>
+        </table>
+      </div>
+      <div class="downloadUploadWrapper">
+        <div class="download">Download DPS Data</div>
+        <!--
+        <div class="upload"></div>
+        -->
+      </div>
+      <!--
+      <div class="reloadConfig">Reload Meter Config</div>
+      -->
+    </div>
+    <script type="module" src="./renderer.ts"></script>
+  </body>
+</html>

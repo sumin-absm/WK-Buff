@@ -1,0 +1,479 @@
+import {BrowserWindow, screen} from 'electron';
+import fs from 'node:fs';
+import path from 'node:path';
+
+import {dragHandleIcon} from '../renderer/svgIcons';
+
+import {DefaultCooldownWinConfig, SupportedCooldowns} from './cooldownWinConfig';
+import {deepOverlay} from './deepOverlay';
+import {shimEventHooks} from './games/sr/srserverShim.ts'
+import {getAppInstalledPath, isWindowValid, openStatWindow} from './main';
+import {generateMechHelperSettings, updateMechHelperConfig} from './mechHelper';
+import {meter, unixTimeToLocalString} from './meter';
+import {generateStatWindowSettings, updateStatWindow} from './statWindow';
+
+const TdDragHandleDiv = `<div class="tdDragHandle">${dragHandleIcon}</div>`;
+
+Number.prototype.clamp = function(min, max) {
+  return Math.min(Math.max(this, min), max);
+};
+
+const defaultConfigPath = path.join(getAppInstalledPath(), 'cooldownWinConfig.json');
+const cooldownWinState = {
+  'configPath' : defaultConfigPath,
+};
+
+let cooldownWinConfig = {};
+let window;
+
+
+function sortCooldownConfigs(configs) {
+  configs.sort((a, b) => {
+    const aVal = +cooldownWinConfig.cooldowns[a.id].order;
+    const bVal = +cooldownWinConfig.cooldowns[b.id].order;
+    return Number(aVal - bVal);
+  });
+}
+
+function sendCooldownWinContent() {
+  let content = '';
+
+  const circles = [];
+  const configs = {};
+
+  const sortedConfigs = [];
+  let defaultIndex = 0;
+  for (const c of SupportedCooldowns) {
+    const enabled = cooldownWinConfig.cooldowns[c.id] && cooldownWinConfig.cooldowns[c.id].enable;
+    if (!enabled || c.disable) continue;
+
+    if (isNaN(cooldownWinConfig.cooldowns[c.id].order))
+      cooldownWinConfig.cooldowns[c.id].order = defaultIndex;
+    defaultIndex++;
+    sortedConfigs.push(c);
+  }
+  sortCooldownConfigs(sortedConfigs);
+
+  for (const c of sortedConfigs) {
+    const id = c.id;
+    const radius = cooldownWinConfig.radius;
+    let circleRadius = radius;
+    const shadow = '#080808';
+    let icon = `<div class="cooldownText" id="${id}_text"></div>`;
+    if (c.icon) {
+      icon = `<img src="../../${c.icon}" />${icon}`;
+    }
+
+
+    // exCricle
+    let exCricle = '';
+    if (c.exCircleId) {
+      const exStrokeWidth = c.exCricleStrokeWidth;
+      const exRadius = Number(radius) + Number(exStrokeWidth) / 2 + 1;
+      const exFg = c.exFgColor ? c.exFgColor : c.fgColor;
+      exCricle = `
+      <div class="cooldownCircle${c.reverse ? ' reverseCircle' : ''}" style="z-index: 2;">
+        <svg xmlns="http://www.w3.org/2000/svg">
+          <circle id="${c.exCircleId}" class="circle_animation" cy="50" cx="50" stroke-width="${
+          exStrokeWidth}" stroke="${exFg}" fill="none" r="${exRadius}"/>
+        </svg>
+      </div>`;
+    }
+
+    content += `
+      <div class="cooldownContainer">
+        ${exCricle}
+        <div class="cooldownCircle${c.reverse ? ' reverseCircle' : ''}" style="z-index: 1;">
+          <svg xmlns="http://www.w3.org/2000/svg">
+            <circle id="${id}" class="circle_animation" cy="50" cx="50" stroke-width="9" stroke="${
+        c.fgColor}" fill="none" r="${circleRadius}"/>
+          </svg>
+        </div>
+        <div class="cooldownCircle circle_bg">
+          <svg xmlns="http://www.w3.org/2000/svg">
+            <circle id="${id}" class="circle_bg" cy="50" cx="50" stroke-width="8" stroke="${
+        c.bgColor}" fill="none" r="${radius}"/>
+          </svg>
+        </div>
+        <div class="cooldownCircle circle_bg_shadow">
+          <svg xmlns="http://www.w3.org/2000/svg">
+            <circle id="${id}" class="circle_bg" cy="50" cx="50" stroke-width="12" stroke="${
+        shadow}" fill="none" r="${radius}"/>
+          </svg>
+        </div>
+        <div class="cooldownCenter preventSelect">
+          ${icon}
+        </div>
+      </div>`;
+
+    circles.push(id);
+    if (c.exCircleId) {
+      circles.push(c.exCircleId);
+    }
+    configs[id] = c;
+  }
+
+  const result = {
+    title : 'Nappo Buff',
+    html : content,
+    data : {
+      circles : circles,
+      configs : configs,
+    }
+  };
+
+  window.webContents.send('onAppData', 'cooldownWinContent', result);
+
+  const scale = Number(cooldownWinConfig.windowScale) / 100;
+  window.webContents.send('onAppData', 'setScale', scale);
+
+  updateBuffIdWatchList();
+}
+
+export function cooldownWinHandleBuff(data: any) {
+  if (!isWindowValid(window)) return;
+  if (!cooldownWinState.buffIdWatchList || !cooldownWinState.buffIdWatchList[data.id]) return;
+
+  const parentId = cooldownWinState.buffIdWatchList[data.id];
+  let config;
+  for (const c of SupportedCooldowns) {
+    if (c.id == parentId) {
+      config = c;
+      break;
+    }
+  }
+  if (!config) return;
+  // console.log(`cooldownWinHandleBuff: ${JSON.stringify(data)}`);
+
+  if (config.bIsBuffFromSelf && !data.bIsFromMe) return;
+
+  const id = data.id;
+  const duration = config.duration ? config.duration : data.duration;
+  const endTime = data.startTime + data.duration;
+
+  // if (data.id == '3002412') {
+  //   let debugMsg = `cooldownWinHandleBuff: ${data.id}`;
+  //   debugMsg += `-- ${timeLeft}Ms / ${data.duration}Ms`;
+  //   debugMsg += ` (${config.duration ? config.duration : ''})`;
+  //   debugMsg += ` ${unixTimeToLocalString(data.startTime)}--${unixTimeToLocalString(endTime)}`;
+  //   console.log(debugMsg);
+  // }
+
+  // if it's configured to showStack, it will reset the stack text
+  // to empty string when cd is over otherwise it stay as undefined and doesn't change
+  // (for cases like 梦箭 where it uses different buff id for stack)
+  const defaultName = config.showStack ? '' : undefined;
+
+  let text;
+  if (config.stackId == data.id || (config.showStack && data.stack > -1)) {
+    text = `${data.stack}`;
+  }
+  const cooldown = {
+    id : data.id,
+    config : config,
+    duration : duration,
+    endTime : endTime,
+    defaultName : defaultName,
+    text : text,
+  };
+  // console.log(`sending:\n${JSON.stringify(cooldown, null, 2)}`);
+  window.webContents.send('onAppData', 'setCooldown', cooldown);
+}
+
+function setupMouseCheck() {
+  cooldownWinState.mouseCheckInterval = setInterval(() => {
+    if (!isWindowValid(window)) {
+      clearInterval(cooldownWinState.mouseCheckInterval);
+      return;
+    }
+
+    let detectRectDip = {
+      x : window.getPosition()[0] + cooldownWinState.cooldownWindowRect.x,
+      y : window.getPosition()[1] + cooldownWinState.cooldownWindowRect.y,
+      width : cooldownWinState.cooldownWindowRect.w,
+      height : cooldownWinState.cooldownWindowRect.h,
+    };
+    const detectRect = screen.dipToScreenRect(window, detectRectDip);
+
+    const xmin = detectRect.x
+    const ymin = detectRect.y
+    const xmax = detectRect.x + detectRect.width;
+    const ymax = detectRect.y + detectRect.height;
+    const {x, y} = screen.dipToScreenPoint(screen.getCursorScreenPoint());
+
+    const hover = (x.clamp(xmin, xmax) == x && y.clamp(ymin, ymax) == y);
+
+    // console.log(`mouseCheck: (${x}, ${y})\nr: ${JSON.stringify(detectRect)} -- [${xmin} - ${
+    //     xmax}]  [${ymin} - ${ymax}]  hover:${hover}`);
+
+    if (cooldownWinState.hover !== hover) {
+      cooldownWinState.hover = hover;
+      setWindowControllable(hover);
+      window.webContents.send('onAppData', 'hover', hover);
+    }
+  }, 200);
+
+  // reset states
+  cooldownWinState.hover = undefined;
+  cooldownWinState.ignoreMouseEvents = undefined;
+  // set initial controllable to false
+  setWindowControllable(false);
+}
+
+export function getCooldownWinBounds() {
+  if (!isWindowValid(window)) {
+    return undefined;
+  }
+  let [x, y] = window.getPosition();
+  let [w, h] = window.getSize();
+  if (cooldownWinState.cooldownWindowRect) {
+    const r = cooldownWinState.cooldownWindowRect;
+    x += r.x;
+    y += r.y;
+    w = r.w;
+    h = r.h;
+  }
+  return [ x, y, w, h ];
+}
+
+function setWindowControllable(enable: boolean) {
+  const ignore = !enable;
+  if (cooldownWinState.ignoreMouseEvents === ignore) return;
+
+  cooldownWinState.ignoreMouseEvents = ignore;
+  window.setIgnoreMouseEvents(ignore, {forward : true});
+}
+
+export function setCooldownWinState(key: string, value: any) {
+  cooldownWinState[key] = value;
+}
+
+export function setupWinLocation(keys: [ string ], win) {
+  let winLocation;
+  try {
+    let obj = cooldownWinConfig;
+    for (const i in keys) {
+      const k = keys[i];
+      if (i == keys.length - 1) {
+        winLocation = obj[k];
+      } else {
+        obj = obj[k];
+      }
+    }
+  } catch {
+  }
+
+  if (winLocation) {
+    win.setPosition(winLocation.x, winLocation.y);
+  }
+
+  win.on('moved', () => {
+    const [x, y] = win.getPosition();
+    setCooldownWinConfig(keys, {x : x, y : y});
+  });
+}
+
+export function cooldownWinInit(w: BrowserWindow) {
+  if (!w) return;
+
+  window = w;
+  loadConfig();
+  setupMouseCheck();
+  setupWinLocation([ 'windowLocation' ], window);
+
+  sendCooldownWinContent();
+
+  if (!(cooldownWinConfig.statWindowConfig &&
+        cooldownWinConfig.statWindowConfig.statWindowEnable == false)) {
+    openStatWindow();
+  }
+
+  shimEventHooks.serverChangeEvent['cooldownWin'] = () => {
+    // reset all cooldown on serverChangeEvent
+    sendCooldownWinContent();
+  };
+}
+
+export function getCooldownWinConfig() {
+  if (Object.keys(cooldownWinConfig) == 0) {
+    loadConfig();
+  }
+  return cooldownWinConfig;
+}
+
+function updateBuffIdWatchList() {
+  cooldownWinState.buffIdWatchList = {};
+  for (const c of SupportedCooldowns) {
+    const enabled = cooldownWinConfig.cooldowns[c.id] && cooldownWinConfig.cooldowns[c.id].enable;
+    if (!enabled || c.disable) continue;
+
+    // use a dict to track buffIdWatchList
+    cooldownWinState.buffIdWatchList[c.id] = c.id;
+    if (c.stackId) cooldownWinState.buffIdWatchList[c.stackId] = c.id;
+    if (c.exCircleId) cooldownWinState.buffIdWatchList[c.exCircleId] = c.id;
+    if (c.resetTextOnTimeoutId) cooldownWinState.buffIdWatchList[c.resetTextOnTimeoutId] = c.id;
+  }
+}
+
+function loadConfig() {
+  try {
+    const configPath = cooldownWinState.configPath;
+    cooldownWinConfig = JSON.parse(JSON.stringify(DefaultCooldownWinConfig));
+    const userConfig =
+        fs.existsSync(configPath) ? JSON.parse(fs.readFileSync(configPath).toString()) : {};
+    deepOverlay(cooldownWinConfig, userConfig);
+    updateBuffIdWatchList();
+    if (cooldownWinConfig.mechHelper) {
+      updateMechHelperConfig(cooldownWinConfig.mechHelper);
+    }
+    saveCooldownWinConfig();
+  } catch (e) {
+    console.error(`failed to loadConfig`, e);
+  }
+}
+
+export function saveCooldownWinConfig() {
+  const configPath = cooldownWinState.configPath;
+  cooldownWinConfig.version = meter.getMeterConfig().version;
+  fs.writeFileSync(configPath, JSON.stringify(cooldownWinConfig, null, '  '));
+}
+
+export function resetCooldownWinConfig() {
+  const configPath = cooldownWinState.configPath;
+  fs.rmSync(configPath, {force : true});
+}
+
+export function setCooldownWinConfig(keys: [ string ], value: any) {
+  try {
+    let obj = cooldownWinConfig;
+    for (const i in keys) {
+      const k = keys[i];
+      if (obj[k] == undefined && i != keys.length - 1) {
+        obj[k] = {};
+      }
+      if (i == keys.length - 1) {
+        obj[k] = value;
+      } else {
+        obj = obj[k];
+      }
+    }
+
+    saveCooldownWinConfig();
+    if (keys[0] == 'statWindowConfig') {
+      updateStatWindow();
+    } else if (keys[0] == 'mechHelper') {
+      updateMechHelperConfig(cooldownWinConfig.mechHelper);
+    } else {
+      sendCooldownWinContent();
+    }
+  } catch (err) {
+    console.error(`failed to setCooldownWinConfig -- keys: ${JSON.stringify(keys)}`, err);
+  }
+}
+
+function generateMiscSettings() {
+  const windowFocusable = cooldownWinConfig.windowFocusable == true;
+  return `
+    <div class="tableSeparator"></div>
+    <table class="settingTable">
+      <thead><tr><th colspan=2 class="tdName">Others</th></tr></thead>
+      <tbody class="singleRow">
+        <td class="tdName">Window Focusable (Require Restart)</td>
+        <td colspan=1><input type="checkbox" id="windowFocusable" ${
+      windowFocusable ? 'checked' : ''}/><label for="windowFocusable"></label></td>
+      </tbody>
+    </table>`;
+}
+
+export function sendCooldownWinSettingContent(settingWin: BrowserWindow) {
+  let cooldownCheckboxContent = '';
+
+  const sortedConfigs = [];
+  let defaultIndex = 0;
+  for (const c of SupportedCooldowns) {
+    if (c.disable) continue;
+
+    if (!cooldownWinConfig.cooldowns[c.id]) {
+      cooldownWinConfig.cooldowns[c.id] = c;
+    }
+
+    if (isNaN(cooldownWinConfig.cooldowns[c.id].order))
+      cooldownWinConfig.cooldowns[c.id].order = defaultIndex;
+    defaultIndex++;
+    sortedConfigs.push(c);
+  }
+  sortCooldownConfigs(sortedConfigs);
+
+  for (const c of sortedConfigs) {
+    const enabled = cooldownWinConfig.cooldowns[c.id] && cooldownWinConfig.cooldowns[c.id].enable;
+    const id = `checkbox_${c.id}`;
+    let settingName = c.settingName;
+
+    try {
+      const meterState = meter.getMeterState();
+      const translated = meterState.translationTable.buff[settingName];
+      settingName = translated ? translated : settingName;
+    } catch {
+    }
+
+    const icon = c.icon ? `<img class="tdSkillIcon" src="../../${c.icon}" />` : '';
+    cooldownCheckboxContent += `
+      <tr id="${c.id}">
+        <td class="tdDragHandle">${TdDragHandleDiv}</td>
+        <td class="tdSkillIcon"><div>${icon}</div></td>
+        <td class="tdName"><div>${settingName}</div></td>
+        <td><input type="checkbox" class="cooldownCheckbox" id="${id}" value="${c.id}" ${
+        enabled ? 'checked' : ''} /><label for="${id}"></label></td>
+      </tr>`;
+  }
+
+  let min, max;
+  const scaleSliderName = 'Widget Size';
+  min = 20;
+  max = 100;
+  const scaleSliderContent = `
+    <tr>
+      <td class="tdName" colspan=3><div>${scaleSliderName}</div></td>
+      <td><input type="range" id="windowScale" min="${min}" max="${max}" value="${
+      cooldownWinConfig.windowScale}">
+    </tr>`;
+
+  const radiusSliderName = 'Cooldown Circle Size';
+  min = 37;
+  max = DefaultCooldownWinConfig.radius;
+  const radiusSliderContent = `
+    <tr>
+      <td class="tdName" colspan=3><div>${radiusSliderName}</div></td>
+      <td><input type="range" id="circleRadius" min="${min}" max="${max}" value="${
+      cooldownWinConfig.radius}">
+    </tr>`;
+
+  // TODO: migrate to unified settings.ts
+  const statWindowSettings = generateStatWindowSettings();
+  const miscSettings = generateMiscSettings();
+  const mechHelperSettings = generateMechHelperSettings();
+  const content = `
+    <div class="settingTableWrapper">
+      <table class="settingTable">
+        <thead><tr><th colspan=4 class="tdName">Cooldown Settings</th></tr></thead>
+        <tbody class="singleRow">
+        ${scaleSliderContent}
+        ${radiusSliderContent}
+        </tbody>
+      </table>
+      <table class="settingTable table-dragable" id="cooldownTable">
+        <tbody class="singleRow">
+        ${cooldownCheckboxContent}
+        </tbody>
+      </table>
+      ${statWindowSettings}
+      ${mechHelperSettings}
+      ${miscSettings}
+    </div>`;
+
+  const result = {
+    html : content,
+    title : 'Cooldown Settings',
+  };
+  settingWin.webContents.send('onAppData', 'cooldownWinSettingContent', result);
+}

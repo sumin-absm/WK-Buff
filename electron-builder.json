@@ -1,0 +1,46 @@
+{
+  "files": [
+    "out/**",
+    "assets/**",
+
+    "node_modules/**",
+    "!node_modules/**/README",
+    "!node_modules/**/*.md",
+    "!node_modules/**/*.map",
+    "!node_modules/**/*.pdb",
+
+    "!node_modules/node-api-dotnet/**",
+
+    "!node_modules/srserver/**",
+    "node_modules/srserver/**/*.json",
+    "node_modules/srserver/**/*.js",
+    "!node_modules/srserver/obj/**",
+    "!node_modules/srserver/bin/**",
+    "node_modules/srserver/bin/Google.Protobuf.dll",
+    "node_modules/srserver/bin/Newtonsoft.Json.dll",
+    "node_modules/srserver/bin/proto.dll",
+    "node_modules/srserver/bin/proto.js"
+  ],
+  "electronFuses": {
+    "runAsNode": false,
+    "enableCookieEncryption": true,
+    "enableNodeOptionsEnvironmentVariable": false,
+    "enableNodeCliInspectArguments": false,
+    "enableEmbeddedAsarIntegrityValidation": true,
+    "onlyLoadAppFromAsar": true,
+    "loadBrowserProcessSpecificV8Snapshot": false,
+    "grantFileProtocolExtraPrivileges": true
+  },
+  "afterPack" : "./scripts/customBuildHook.ts",
+  "afterSign" : "./scripts/customBuildHook.ts",
+  "extraFiles": [
+    "./MeterHotkey.exe"
+  ],
+  "extraResources": [
+    {
+      "from": "node_modules/node-api-dotnet",
+      "to": "node_modules/node-api-dotnet",
+      "filter": ["**/*"]
+    }
+  ]
+}

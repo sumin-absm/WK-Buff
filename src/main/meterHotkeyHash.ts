@@ -1,0 +1,1 @@
+export const MeterHotkeyHash = 'f47a7bc07afe343390f412e0c9900a5745bece704cc86e24b6f17f2b17e9f013';

@@ -1,0 +1,7 @@
+.dragHandleButton {
+  display: inline-block;
+  -webkit-app-region: drag;
+  width: 20px;
+  height: 20px;
+  vertical-align:top;
+}

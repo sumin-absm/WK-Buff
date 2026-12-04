@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Setting</title>
+    <meta http-equiv="Content-Security-Policy" content="
+    default-src 'self';
+    script-src 'self' https://code.jquery.com/;
+    style-src-attr 'self' 'unsafe-inline';
+    ">
+    <link rel="stylesheet" href="main.css" />
+    <link rel="stylesheet" href="titleBar.css" />
+    <link rel="stylesheet" href="toggleSwitch.css" />
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <base href="./">
+  </head>
+  <body>
+    <div class="titleBar preventSelect">
+      <div class="titleBarButton titleBarButtonRight" id="exitButton">
+        <svg xmlns="http://www.w3.org/2000/svg" height="16" width="16" viewBox="0 0 512 512"><path d="M256 48a208 208 0 1 1 0 416 208 208 0 1 1 0-416zm0 464A256 256 0 1 0 256 0a256 256 0 1 0 0 512zM175 175c-9.4 9.4-9.4 24.6 0 33.9l47 47-47 47c-9.4 9.4-9.4 24.6 0 33.9s24.6 9.4 33.9 0l47-47 47 47c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-47-47 47-47c9.4-9.4 9.4-24.6 0-33.9s-24.6-9.4-33.9 0l-47 47-47-47c-9.4-9.4-24.6-9.4-33.9 0z"/></svg>
+      </div>
+      <div class="titleBarButtonRight appVersion"></div>
+    </div>
+    <div class="mainWindow scrollable" id="settingWindow">
+      <div class="settingTableWrapper">
+      </div>
+    </div>
+    <script type="module" src="./renderer.ts"></script>
+  </body>
+</html>

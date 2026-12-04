@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Nappo Stats</title>
+    <meta http-equiv="Content-Security-Policy" content="
+    default-src 'self';
+    script-src 'self' https://code.jquery.com/;
+    style-src-attr 'self' 'unsafe-inline';
+    ">
+    <link rel="stylesheet" href="titleBar.css" />
+    <link rel="stylesheet" href="clearfix.css" />
+    <link rel="stylesheet" href="statWindow.css" />
+    <link rel="stylesheet" href="dragHandle.css" />
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <base href="./">
+  </head>
+  <body>
+    <div class="mainWindow clearfix">
+      <div class="statWindow statText preventSelect">
+        <table class="statTable">
+        </table>
+      </div>
+
+      <div class="dragHandleButton">
+        <svg fill="#c8c8c8" viewBox="0 0 1920 1920" xmlns="http://www.w3.org/2000/svg" style="--darkreader-inline-fill: var(--darkreader-background-c8c8c8, #373c3e); --darkreader-inline-stroke: var(--darkreader-text-c8c8c8, #c5c0b9);" data-darkreader-inline-fill="" stroke="#c8c8c8" data-darkreader-inline-stroke=""><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier"> <path d="M600 1440c132.36 0 240 107.64 240 240s-107.64 240-240 240-240-107.64-240-240 107.64-240 240-240Zm720 0c132.36 0 240 107.64 240 240s-107.64 240-240 240-240-107.64-240-240 107.64-240 240-240ZM600 720c132.36 0 240 107.64 240 240s-107.64 240-240 240-240-107.64-240-240 107.64-240 240-240Zm720 0c132.36 0 240 107.64 240 240s-107.64 240-240 240-240-107.64-240-240 107.64-240 240-240ZM600 0c132.36 0 240 107.64 240 240S732.36 480 600 480 360 372.36 360 240 467.64 0 600 0Zm720 0c132.36 0 240 107.64 240 240s-107.64 240-240 240-240-107.64-240-240S1187.64 0 1320 0Z" fill-rule="evenodd"></path></g>
+        </svg>
+      </div>
+
+    </div>
+    <script type="module" src="./renderer.ts"></script>
+  </body>
+</html>

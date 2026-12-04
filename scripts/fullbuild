@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+DIR=`dirname $(realpath $0)`
+
+variant="nappo-meter"
+
+succ_or_die() {
+    if [ $? != 0 ]; then
+        # ok
+        echo "exit code: $?, exiting"
+        exit 0
+    fi
+}
+
+NO_CLEAN=0
+
+do_release() {
+    cd ${DIR}/..
+
+    version=$(cat package.json | sed -En "s/^ *\"version\" *: *\"([0-9]+.*)\",/\1/p")
+    releasename=${variant}_${version}
+    npmbuildtarget="build:win"
+    if [ "$variant" == "nappo-buff" ]; then
+        npmbuildtarget="build:cd:win"
+    fi
+
+    echo "full building $releasename NO_CLEAN=$NO_CLEAN"
+
+    if [ "$NO_CLEAN" != "1" ]; then
+        ${DIR}/clean.sh
+
+        echo "npm i srserver"
+        powershell.exe -ExecutionPolicy Bypass -Command "npm i srserver"
+        succ_or_die
+
+        echo "npm i"
+        powershell.exe -ExecutionPolicy Bypass -Command "npm i"
+        succ_or_die
+    fi
+
+    echo "npm run ${npmbuildtarget}"
+    powershell.exe -ExecutionPolicy Bypass -Command "npm run ${npmbuildtarget}"
+    succ_or_die
+
+    cp -r ./dist/win-unpacked ./dist/${releasename}
+    succ_or_die
+
+    echo "ziping"
+    cd ${DIR}/../dist
+    zip -r ${releasename}.zip ${releasename}
+    succ_or_die
+    mv ${releasename}.zip ${DIR}/../../nappo-meter_releases/staging/
+
+    cd ${DIR}/..
+
+    echo "Done!"
+    realpath ${DIR}/../../nappo-meter_releases/staging/${releasename}.zip
+}
+
+variant="nappo-meter"
+
+st=`date +%s`
+
+if [ "$1" == "meter" ];then
+    variant="nappo-meter"
+    do_release
+elif [ "$1" == "buff" ];then
+    variant="nappo-buff"
+    do_release
+elif [ "$1" == "all" ];then
+    variant="nappo-buff"
+    do_release
+    NO_CLEAN=1
+
+    variant="nappo-meter"
+    do_release
+else
+    echo "$0 (meter|buff|all)"
+fi
+
+et=`date +%s`
+runtime=$(( et - st ))
+hours=$(( runtime / 3600 ))
+minutes=$(( (runtime % 3600) / 60 ))
+seconds=$(( (runtime % 3600) % 60 ))
+echo "Runtime: ${runtime}  |  $hours:$minutes:$seconds (hh:mm:ss)"

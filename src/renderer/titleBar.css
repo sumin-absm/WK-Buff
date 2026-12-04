@@ -1,0 +1,79 @@
+.titleBarButton {
+  -webkit-app-region: no-drag;
+}
+.titleBarButton svg {
+  width: 20px;
+  height: 20px;
+}
+.titleBarButtonLeft {
+  margin-left: 6px;
+  float: left;
+}
+.titleBarButtonRight {
+  margin-right: 6px;
+  float: right;
+}
+.titleBarText {
+  float: left;
+  margin-left: 6px;
+  color: #505050;
+  font-size: 20px;
+  /* font-weight: bold; */
+}
+.titleBarButtonRight {
+  fill: #c1c1c1;
+}
+.titleBarButtonRight:hover {
+  fill: #fefefe;
+}
+.titleBarButton:active {
+  fill: #8e8e8e;
+}
+
+#exitButton {
+  fill: #c33434;
+}
+#exitButton:hover  {
+  fill: #e35454;
+}
+#exitButton:active {
+  fill: #8e8e8e;
+}
+
+.encounterControl {
+  fill: #e1c0c0;
+}
+.encounterControl:hover {
+  fill: #fedede;
+}
+.encounterControl:active {
+  fill: #8e8e8e;
+}
+
+.titleBar {
+  background-color: #272727;
+  padding-top: 5px;
+  padding-bottom: 5px;
+  width: 100%;
+  display: inline-block;
+}
+
+.pauseToggleIcon {
+  float: left;
+}
+.pauseToggleText {
+  float: left;
+  font-size: 16px;
+  margin-top: 3px;
+  padding-left: 4px;
+}
+
+.appVersion, .viewOnlyMode {
+  font-size: 16px;
+  margin-top: 3px;
+  color: #c8c2d9;
+}
+
+.viewOnlyMode {
+  display: none;
+}

@@ -1,0 +1,319 @@
+:root {
+  --dps-font-size: 15px;
+}
+
+body {
+  overflow: hidden;
+  margin: 0px;
+  -webkit-app-region: drag;
+  background-color: rgb(41, 53, 68);
+  font-family: Helvetica, Arial, sans-serif;
+  font-size: var(--dps-font-size);
+}
+
+.preventSelect {
+  -webkit-user-select: none; /* Safari */
+  -ms-user-select: none; /* IE 10 and IE 11 */
+  user-select: none; /* Standard syntax */
+}
+
+.isMeText {
+  color: #ffb703;
+}
+
+.leftBar {
+  background-color: rgb(41, 53, 68);
+  position: fixed;
+  left: 10px;
+  width: 150px;
+}
+.mainWindow {
+  -webkit-app-region: no-drag;
+  margin-top: 5px;
+  margin-bottom: 5px;
+  margin-left: 7px;
+  margin-right: 7px;
+  overflow: hidden;
+  /* resize: vertical; */
+}
+.scrollable::-webkit-scrollbar {
+  display: none;
+}
+
+.scrollable {
+  /* scroll bar stuff */
+  overflow-y: auto;
+  overflow-x: hidden;
+
+  -ms-overflow-style: none;  /* IE and Edge */
+  scrollbar-width: none;  /* Firefox */
+}
+
+.loadingWrapper {
+  margin-top: 40px;
+  width: 80px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.entryWrapper {
+  color: #c8c2d9;
+  padding-bottom: 20px;
+}
+
+.showBossOnly, .notShowBossOnly, .cannotShowBossOnly {
+  float: left;
+  color: #c8c2d9;
+}
+
+.customBossHpThresholdWrapper {
+  float: right;
+}
+
+#pauseUnpause {
+  color: #c8c2d9;
+}
+
+table {
+  position: relative;
+  border-collapse: collapse; 
+}
+th {
+  background: #0d1b28;
+  font-weight: bold;
+}
+thead.sticky th {
+  background: #0d1b28;
+  position: sticky;
+  top: 0; /* Don't forget this, required for the stickiness */
+}
+
+.currentEncounter, tr.currentEncounter th {
+  background-color: #616569;
+}
+.finalizedEncounter, tr.finalizedEncounter th {
+  background-color: #010509;
+}
+.selectedEncounter, tr.selectedEncounter th {
+  background-color: #a16569;
+}
+
+
+/* tbody.tripleRow tr:nth-child(6n), */
+/* tbody.tripleRow tr:nth-child(6n - 1), */
+/* tbody.tripleRow tr:nth-child(6n - 2), */
+tbody.doubleRow tr:nth-child(4n - 2),
+tbody.doubleRow tr:nth-child(4n - 3),
+tbody.singleRow tr:nth-child(odd)
+{
+  background:#1e1f20;
+}
+tbody.doubleRow tr:nth-child(4n),
+tbody.doubleRow tr:nth-child(4n - 1),
+tbody.singleRow tr:nth-child(even)
+{
+  background:#161718;
+}
+
+.breakdownTable, .buffTable, .castSkillTable, .encounterTable, .dpsTable {
+  width: 100%;
+  overflow: auto;
+  color: #c8c2d9;
+  text-align: right;
+}
+
+/* scroll with scroll bar hidden for encounterList */
+#encounterList::-webkit-scrollbar {
+  display: none;
+}
+#encounterList {
+  max-height: 500px;
+  overflow: auto;
+}
+
+/* sticky table header on encounterList */
+#encounterList table thead {
+  position: sticky;
+  top: 0;
+}
+
+table.dpsTable tr.hoverHighlight:hover td {
+  background-color: rgb(57 73 92);
+}
+table.breakdownTable tr.hoverHighlight:hover td,
+table.buffTable tr.hoverHighlight:hover td,
+table.castSkillTable tr.hoverHighlight:hover td {
+  background-color: #32383e;
+}
+
+.dpsEntry {
+  position: relative;
+}
+.dpsEntry:after {
+  content: '\A';
+  position: absolute;
+  background: var(--color);
+  opacity: 0.33;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: var(--width-percent);
+}
+
+.castSkillTable {
+  width: 30%;
+}
+.buffTable {
+  width: 50%;
+}
+.tdName {
+  text-align: left;
+}
+.tdClassIcon, .rowClassIconImg {
+  width: 16px;
+  height: 16px;
+}
+.tdSkillIcon, .bdSkillIconImg {
+  width: 32px;
+  height: 32px;
+}
+td.tdBold {
+  font-weight: bold;
+}
+
+.tdBuffIcon, .bdBuffIconImg {
+  width: 26px;
+  height: 30px;
+}
+
+.rowBar {
+  border-radius: 0px 10px 0px 10px;
+  height: 5px;
+  /* background-color: #8a4747; */
+  background-color: rgb(138, 61, 61);
+}
+
+.breakdownWrapper {
+  color: #d1c7c6;
+  font-size: var(--dps-font-size);
+}
+.bdName {
+  width: 16%;
+  text-align: left;
+}
+.bdColumn {
+  width: 7%;
+  text-align: right;
+}
+.bdBar {
+  border-radius: 0px 10px 0px 10px;
+  height: 5px;
+  background-color: #168aad;
+}
+.upTimeBar, .enemyDmgReceiveBar {
+  border-radius: 0px 10px 0px 10px;
+  height: 5px;
+  background-color: rgb(140, 139, 52);
+}
+.tableSeparator {
+  height: 20px;
+}
+
+.attackId, .buffId {
+  display: none;
+}
+
+.loadingReason {
+  text-align: center;
+  width: 100%;
+  margin-top: 30px;
+}
+
+/* setting page */
+.downloadUploadWrapper, .debugcontainer, .reloadConfig {
+  margin-bottom: 10px;
+  padding: 10px;
+  overflow: auto;
+  text-align: center;
+}
+.download {
+  border-radius: 10px;
+  padding-top: 20px;
+  padding-bottom: 20px;
+  border-style: double;
+}
+.upload {
+  border-radius: 10px;
+  height: 50px;
+  padding-top: 50px;
+  padding-bottom: 50px;
+  margin-top: 20px;
+  border-style: dotted;
+}
+.reloadConfig {
+  border-radius: 10px;
+  height: 25px;
+  padding-top: 5px;
+  padding-bottom: 5px;
+  margin-top: 10px;
+  border-style: dotted;
+}
+
+.debugButton {
+  border-radius: 10px;
+  float: left;
+  width: 40px;
+  padding: 10px;
+  margin-right: 10px;
+  margin-bottom: 10px;
+  border-style: double;
+}
+
+.debugText {
+  padding-left: 10px;
+  width: 100%;
+  color: #c8c2d9;
+  background-color: #111519;
+  font-family: JetBrainsMono Nerd Font Mono;
+}
+
+.mainWindow#settingWindow {
+  width: auto;
+  margin: 20px;
+  overflow: auto;
+}
+.settingTableWrapper {
+  padding-bottom: 20px;
+}
+.settingTable {
+  width: 100%;
+  text-align: right;
+}
+.settingTable, .downloadUploadWrapper, .debugcontainer, .loadingReason, .reloadConfig {
+  color: #c8c2d9;
+  font-size: 20px;
+}
+.notShowBossOnly, .showBossOnly, .cannotShowBossOnly {
+  padding-bottom: 4px;
+}
+
+.debugSettings {
+  display: none;
+}
+
+.tdDragHandle {
+  width: 20px;
+  height: 20px;
+  cursor: grab;
+  user-select: none;
+}
+.table-dragable > tbody > tr.grabbed {
+  box-shadow: 0 0 10px 0 #ffffff80;
+}
+.table-dragable > tbody > tr.grabbed:active {
+  user-input: none;
+}
+.table-dragable > tbody > tr.grabbed:active * {
+  user-input: none;
+  cursor: grabbing !important;
+}
