@@ -5,8 +5,9 @@ import {IsDamageEventByMe, TargetType} from '../../datastructs';
 import {meter} from '../../meter';
 import {timesyncAddTimestamp, timesyncAdjustTime} from '../../timesync';
 
+import {installBuffPacketOrderFix} from './buffPacketOrder';
 import srGameData from './srGameData.json';
-import {checkBuffWhiteList, srserverShim} from './srserverShim';
+import {checkBuffWhiteList, installTimedBuffRemovalHook, srserverShim} from './srserverShim';
 
 const gameData: GameData = srGameData;
 
@@ -301,12 +302,17 @@ function getSignature() {
 
 async function startSrserver() {
   try {
+    // PacketProcessor loads the native decoder from the unpacked ASAR path.
+    const protoPath = require.resolve('srserver/bin/proto').replace(/([\\/])app\.asar([\\/])/, '$1app.asar.unpacked$2');
+    installBuffPacketOrderFix(require(protoPath).Proto);
+    installTimedBuffRemovalHook(require('srserver/algo/packet'));
     require('srserver')(srserverShim);
   } catch (e) {
     console.error(e);
     dialog.showMessageBox({
-      'message' :
-          'failed to start meter, npcap not installed?\nhttps://npcap.com/dist/npcap-1.85.exe'
+      message : 'Could not start the game backend.',
+      detail : 'Check that .NET 10 Runtime (Windows x64) and Npcap are installed.\n' +
+          'https://dotnet.microsoft.com/en-us/download/dotnet/10.0\nhttps://npcap.com/#download',
     });
     app.quit();
   }

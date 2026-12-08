@@ -1,3 +1,5 @@
+import {timedBuffIds} from './timedBuffs';
+
 // clang-format off
 type MinMaxFn = { min: number; max : number; fn?: (x: any) => boolean; };
 type WhitelistEntry = number | MinMaxFn;
@@ -15,12 +17,10 @@ const buffWhitelist: WhitelistEntry[] = [
   2205261,  // 风雷破击
   2205271,  // 神影
   2205501,  // Spiral Flame
+  ...timedBuffIds.map(Number),
 
   2204371,  // 无尽苦寒
 
-  3002411,  // 梦幻之箭Stacks
-  3002412,  // 梦幻之箭CD
-  3002413,  // 梦幻之箭 reset CD
   3002011,  // 幻想冲击CD
   2302421,  // 生命波动
   2300621,  // 伤害叠加

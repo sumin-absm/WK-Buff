@@ -106,10 +106,6 @@ export async function openCooldownWin(bReset = false) {
     return;
   }
 
-  // TODO: if width is too small the side buttons will be pushed below the cd circles and not
-  // displayed
-  const width = 1200;
-  const height = 120;
   const w = new BrowserWindow({
     webPreferences : {
       preload : preloadPath,
@@ -117,8 +113,9 @@ export async function openCooldownWin(bReset = false) {
       devTools : !app.isPackaged,
     },
     frame : false,
-    width : width,
-    height : height,
+    width : 1200,
+    // Two 100px rows, a 10px gap, and padding at the largest widget size.
+    height : 240,
     resizable : false,
     transparent : true,
     focusable : windowFocusable,
@@ -570,7 +567,7 @@ async function openCooldownWinSetting() {
     await waitForWindowReady(cooldownWinSettingWin.webContents.id);
     sendCooldownWinSettingContent(cooldownWinSettingWin);
 
-    sendAppVersion(cooldownWinSettingWin, 'nappo-buff');
+    sendAppVersion(cooldownWinSettingWin);
 
   } else {
     cooldownWinSettingWin.close();

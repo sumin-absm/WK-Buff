@@ -4,9 +4,10 @@ import path from 'node:path';
 
 import {dragHandleIcon} from '../renderer/svgIcons';
 
-import {DefaultCooldownWinConfig, SupportedCooldowns} from './cooldownWinConfig';
+import {DefaultCooldownWinConfig, migrateCooldownSettings, SupportedCooldowns} from './cooldownWinConfig';
 import {deepOverlay} from './deepOverlay';
-import {shimEventHooks} from './games/sr/srserverShim.ts'
+import {shimEventHooks, timedBuffTracker} from './games/sr/srserverShim.ts'
+import {phantomArrowResetId} from './games/sr/timedBuffs';
 import {getAppInstalledPath, isWindowValid, openStatWindow} from './main';
 import {generateMechHelperSettings, updateMechHelperConfig} from './mechHelper';
 import {meter, unixTimeToLocalString} from './meter';
@@ -35,6 +36,11 @@ function sortCooldownConfigs(configs) {
   });
 }
 
+function sendTimedBuffs() {
+  if (!isWindowValid(window)) return;
+  window.webContents.send('onAppData', 'setTimedBuffs', timedBuffTracker.snapshot());
+}
+
 function sendCooldownWinContent() {
   let content = '';
 
@@ -54,6 +60,7 @@ function sendCooldownWinContent() {
   }
   sortCooldownConfigs(sortedConfigs);
 
+  const stackDisplayId = sortedConfigs.find(config => config.statSymphony)?.id;
   for (const c of sortedConfigs) {
     const id = c.id;
     const radius = cooldownWinConfig.radius;
@@ -64,6 +71,26 @@ function sendCooldownWinContent() {
       icon = `<img src="../../${c.icon}" />${icon}`;
     }
 
+    if (c.timerLabel) {
+      const isPhantomArrow = id === phantomArrowResetId;
+      const recharge = c.rechargeId ? `
+        <div class="cooldownCircle" style="z-index: 2;">
+          <svg xmlns="http://www.w3.org/2000/svg">
+            <circle id="${c.rechargeId}" class="timedBuffProgress" cx="50" cy="50"
+              stroke-width="3" stroke="#f5d182" fill="none" r="${Number(radius) - 6}"/>
+          </svg>
+        </div>
+        <div class="timedBuffRecharge" id="${id}_recharge"></div>` : '';
+      icon = `
+        <div class="timedBuffIcon" style="--icon-size: ${2 * radius - 8}px; --icon-scale: ${c.iconScale};">
+          <img src="../../${c.icon}" alt="" />
+        </div>
+        <div class="timedBuffLabel">${c.timerLabel}</div>
+        <div class="${isPhantomArrow ? 'timedBuffReset' : 'cooldownText timedBuffDuration'}" id="${id}_text"></div>
+        ${id === stackDisplayId ? '<div class="timedBuffStacks" id="statSymphonyStacks" title="Stat Symphony stacks"></div>' : ''}
+        ${isPhantomArrow ? '<div class="cooldownText timedBuffDuration" id="phantomArrowStacks" title="Phantom Arrow stacks">0</div>' : ''}
+        ${recharge}`;
+    }
 
     // exCricle
     let exCricle = '';
@@ -85,19 +112,19 @@ function sendCooldownWinContent() {
         ${exCricle}
         <div class="cooldownCircle${c.reverse ? ' reverseCircle' : ''}" style="z-index: 1;">
           <svg xmlns="http://www.w3.org/2000/svg">
-            <circle id="${id}" class="circle_animation" cy="50" cx="50" stroke-width="9" stroke="${
+            <circle id="${id}" class="${c.timerLabel ? 'timedBuffProgress' : 'circle_animation'}" cy="50" cx="50" stroke-width="9" stroke="${
         c.fgColor}" fill="none" r="${circleRadius}"/>
           </svg>
         </div>
         <div class="cooldownCircle circle_bg">
           <svg xmlns="http://www.w3.org/2000/svg">
-            <circle id="${id}" class="circle_bg" cy="50" cx="50" stroke-width="8" stroke="${
+            <circle class="circle_bg" cy="50" cx="50" stroke-width="8" stroke="${
         c.bgColor}" fill="none" r="${radius}"/>
           </svg>
         </div>
         <div class="cooldownCircle circle_bg_shadow">
           <svg xmlns="http://www.w3.org/2000/svg">
-            <circle id="${id}" class="circle_bg" cy="50" cx="50" stroke-width="12" stroke="${
+            <circle class="circle_bg" cy="50" cx="50" stroke-width="12" stroke="${
         shadow}" fill="none" r="${radius}"/>
           </svg>
         </div>
@@ -106,7 +133,7 @@ function sendCooldownWinContent() {
         </div>
       </div>`;
 
-    circles.push(id);
+    if (!c.timerLabel) circles.push(id);
     if (c.exCircleId) {
       circles.push(c.exCircleId);
     }
@@ -114,7 +141,7 @@ function sendCooldownWinContent() {
   }
 
   const result = {
-    title : 'Nappo Buff',
+    title : 'WK-Buff',
     html : content,
     data : {
       circles : circles,
@@ -123,6 +150,7 @@ function sendCooldownWinContent() {
   };
 
   window.webContents.send('onAppData', 'cooldownWinContent', result);
+  sendTimedBuffs();
 
   const scale = Number(cooldownWinConfig.windowScale) / 100;
   window.webContents.send('onAppData', 'setScale', scale);
@@ -187,11 +215,15 @@ function setupMouseCheck() {
       return;
     }
 
-    let detectRectDip = {
-      x : window.getPosition()[0] + cooldownWinState.cooldownWindowRect.x,
-      y : window.getPosition()[1] + cooldownWinState.cooldownWindowRect.y,
-      width : cooldownWinState.cooldownWindowRect.w,
-      height : cooldownWinState.cooldownWindowRect.h,
+    const controls = cooldownWinState.cooldownWindowRect;
+    if (!controls) return;
+
+    const [windowX, windowY] = window.getPosition();
+    const detectRectDip = {
+      x : windowX + controls.x,
+      y : windowY + controls.y,
+      width : controls.w,
+      height : controls.h,
     };
     const detectRect = screen.dipToScreenRect(window, detectRectDip);
 
@@ -277,6 +309,7 @@ export function cooldownWinInit(w: BrowserWindow) {
   if (!w) return;
 
   window = w;
+  shimEventHooks.timedBuffEvent['cooldownWin'] = sendTimedBuffs;
   loadConfig();
   setupMouseCheck();
   setupWinLocation([ 'windowLocation' ], window);
@@ -290,7 +323,7 @@ export function cooldownWinInit(w: BrowserWindow) {
 
   shimEventHooks.serverChangeEvent['cooldownWin'] = () => {
     // reset all cooldown on serverChangeEvent
-    sendCooldownWinContent();
+    if (isWindowValid(window)) sendCooldownWinContent();
   };
 }
 
@@ -305,7 +338,7 @@ function updateBuffIdWatchList() {
   cooldownWinState.buffIdWatchList = {};
   for (const c of SupportedCooldowns) {
     const enabled = cooldownWinConfig.cooldowns[c.id] && cooldownWinConfig.cooldowns[c.id].enable;
-    if (!enabled || c.disable) continue;
+    if (!enabled || c.disable || c.timerLabel) continue;
 
     // use a dict to track buffIdWatchList
     cooldownWinState.buffIdWatchList[c.id] = c.id;
@@ -321,6 +354,7 @@ function loadConfig() {
     cooldownWinConfig = JSON.parse(JSON.stringify(DefaultCooldownWinConfig));
     const userConfig =
         fs.existsSync(configPath) ? JSON.parse(fs.readFileSync(configPath).toString()) : {};
+    if (userConfig.cooldowns) migrateCooldownSettings(userConfig.cooldowns);
     deepOverlay(cooldownWinConfig, userConfig);
     updateBuffIdWatchList();
     if (cooldownWinConfig.mechHelper) {

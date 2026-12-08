@@ -1,6 +1,7 @@
 {
-  "name": "nappo-meter",
-  "version": "0.9.4",
+  "name": "wk-buff",
+  "productName": "WK-Buff",
+  "version": "0.1.0",
   "author": "Snow",
   "main": "./out/main/main.js",
   "win": {
@@ -23,8 +24,8 @@
     "generateHash": "npx ts-node scripts/generateFileHash.ts",
     "srGenGameData": "npx ts-node gameData/sr/generateGameData.ts",
     "generateWorkerJs": "npx ts-node scripts/generateWorkerJs.ts",
-    "build": "npm run generateWorkerJs && npm run srGenGameData && npm run generateHash && electron-vite build",
-    "postinstall": "electron-builder install-app-deps",
+    "build": "node scripts/configureDecoderRuntime.mjs && npm run generateWorkerJs && npm run srGenGameData && npm run generateHash && electron-vite build",
+    "postinstall": "node scripts/configureDecoderRuntime.mjs && electron-builder install-app-deps",
     "cooldownwinmode": "npx ts-node scripts/generateCooldownWinMode.ts",
     "unpackasar": "npx @electron/asar extract dist/win-unpacked/resources/app.asar ./unpackasar",
     "clean:win32": "if exist dist rd /s /q dist & if exist dist rd /s /q unpackasar",
@@ -54,7 +55,8 @@
     "express": "^5.2.1",
     "jquery": "^4.0.0",
     "long": "^5.3.2",
-    "srserver": "git+ssh://git@github.com:s-now25/srserver.git#nappo",
+    "protobufjs": "^7.5.3",
+    "srserver": "git+https://github.com/s-now25/srserver.git#6bb8b3172bf6fc4afec646cfb02c428f6d58bbbb",
     "stream-json": "^1.9.1"
   }
 }

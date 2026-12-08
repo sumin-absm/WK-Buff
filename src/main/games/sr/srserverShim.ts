@@ -8,6 +8,7 @@ import {updateStat} from '../../statWindow';
 import {timesyncAddTimestamp, timesyncAdjustTime} from '../../timesync';
 
 import {buffRequireFireMatchTarget, getBuffWhitelist} from './buffWhitelist';
+import {createTimedBuffTracker, isBuffRemoval, phantomArrowStackId, statSymphonyBuffs, timedBuffIds} from './timedBuffs';
 
 const db = {
   entityPositions : {},
@@ -86,6 +87,7 @@ function newDamageEvent(
 }
 
 function deadEvent(ts, characterId) {
+  if (isCurrentPlayer(characterId)) timedBuffTracker.clearPhantomArrow();
   const e = {
     'TimestampMs' : ts,
     'SequenceNumber' : 0,
@@ -167,7 +169,42 @@ export function onNewBuff(callback) {
   onNewBuffCallbacks.push(callback);
 }
 
+function isCurrentPlayer(targetId: unknown) {
+  return !currentUserUuid.isZero() &&
+      (currentUserUuid.toString() === String(targetId) ||
+       currentUserUuid.shiftRight(16).toString() === String(targetId));
+}
+
+export const timedBuffTracker = createTimedBuffTracker(() => {
+  for (const callback of Object.values(shimEventHooks.timedBuffEvent)) callback();
+});
+
+const symphonyIds = new Set(statSymphonyBuffs.map(buff => buff.id));
+const instanceRenewals = new Set(['1', '3', '5', 'BuffEventAddTo', 'BuffEventReplace', 'BuffEventStackLayer']);
+
 function newBuffEvent(ts, targetId, buffId, layer, createTime, duration, extraData) {
+  if (isCurrentPlayer(targetId)) {
+    const isAdd = extraData?.logicEffectType === 'BuffEffectAddBuffs';
+    const isChange = extraData?.logicEffectType === 'BuffEffectBuffChanges';
+    const id = (isChange ? timedBuffTracker.idForInstance(extraData?.buffUuid) : undefined) || String(buffId);
+    const isRefresh = isChange || ['5', 'BuffEventStackLayer'].includes(String(extraData?.type)) ||
+        String(extraData?.patternName).startsWith('BuffInfo_Refresh');
+    if (id && timedBuffIds.includes(id)) {
+      timedBuffTracker.update({
+        id,
+        receivedAt : ts,
+        startTime : timesyncAdjustTime(Number(createTime)),
+        changeTime : extraData?.changeCreateTime ? timesyncAdjustTime(Number(extraData.changeCreateTime)) : undefined,
+        duration,
+        instance : extraData?.buffUuid,
+        type : isAdd ? 'BuffEventAddTo' : extraData?.type,
+        isAdd,
+        isRefresh,
+        layer,
+        count : extraData?.count,
+      });
+    }
+  }
   if (!duration || duration == 0 || !buffId) return;
 
   const printBuffEvent = () => {
@@ -255,7 +292,48 @@ function newBuffEvent(ts, targetId, buffId, layer, createTime, duration, extraDa
 
 let currentUserUuid = Long.ZERO;
 function currentUserUuidHook(uuid) {
+  const changed = !currentUserUuid.eq(uuid);
   currentUserUuid = uuid;
+  if (changed) timedBuffTracker.clear();
+}
+
+let buffRemovalHookInstalled = false;
+export function installTimedBuffRemovalHook(PacketProcessor) {
+  if (buffRemovalHookInstalled) return;
+  // srserver's newBuffEvent only forwards add/change records. Bare removals carry
+  // an instance UUID without a base ID in the already-decoded buff effects.
+  const processBuffInfos = PacketProcessor.prototype._processBuffInfos;
+  if (typeof processBuffInfos !== 'function') return;
+  PacketProcessor.prototype._processBuffInfos = function(delta, targetUuid) {
+    const effects = delta?.BuffEffect?.BuffEffects ?? [];
+    const isInstanceRenewal = effect => !effect.HasLogicEffect && instanceRenewals.has(String(effect.Type)) &&
+        !effect.BuffEffectAddBuffs?.length && !effect.BuffEffectBuffChanges?.length;
+    if (!effects.some(effect => effect.BuffUuid && (isBuffRemoval(effect.Type) || isInstanceRenewal(effect)))) {
+      return processBuffInfos.call(this, delta, targetUuid);
+    }
+    const target = delta.Uuid || delta.BuffEffect.Uuid || targetUuid;
+    for (const effect of effects) {
+      const owner = effect.HostUuid && effect.HostUuid !== '0' ? effect.HostUuid : target;
+      if (isCurrentPlayer(owner)) {
+        const receivedAt = Date.now();
+        const changeTime = timesyncAdjustTime(Number(effect.TriggerTime));
+        if (isBuffRemoval(effect.Type)) {
+          timedBuffTracker.removeInstance(effect.BuffUuid, receivedAt, changeTime);
+        } else if (effect.BuffUuid && isInstanceRenewal(effect)) {
+          const id = timedBuffTracker.idForInstance(effect.BuffUuid);
+          if (id && (symphonyIds.has(id) || id === phantomArrowStackId)) {
+            timedBuffTracker.update({
+              id, receivedAt, startTime : NaN, changeTime,
+              instance : effect.BuffUuid, type : effect.Type, isAdd : false, isRefresh : true,
+              duration : undefined, layer : undefined, count : undefined,
+            });
+          }
+        }
+      }
+      processBuffInfos.call(this, {...delta, BuffEffect : {...delta.BuffEffect, BuffEffects : [effect]}}, targetUuid);
+    }
+  };
+  buffRemovalHookInstalled = true;
 }
 
 function syncToMeDeltaInfoHook(payloadBuffer) {
@@ -276,6 +354,7 @@ function serverChangeHook() {
   };
   pushEvent(e);
 
+  timedBuffTracker.clear();
   for (const i in shimEventHooks.serverChangeEvent) {
     const fn = shimEventHooks.serverChangeEvent[i];
     if (fn) fn();
@@ -350,7 +429,8 @@ function newEntityAttribute(ts, entityUuid, attrName, value) {
 }
 
 export const shimEventHooks: {[key: string]: {[key: string]: (...args: any[]) => void}} = {
-  serverChangeEvent : {}
+  serverChangeEvent : {},
+  timedBuffEvent : {},
 };
 
 export const srserverShim = {

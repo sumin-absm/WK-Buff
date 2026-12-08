@@ -1,3 +1,5 @@
+import jquery from 'jquery';
+
 import {breakdownRenderMain} from './breakdownRender';
 import {cooldownWindowRenderMain} from './cooldownWindowRender';
 import {cooldownWinSettingRenderMain} from './cooldownWinSettingRender';
@@ -8,6 +10,7 @@ import {statWindowRenderMain} from './statWindowRender';
 import {setupTitleBar} from './titleBar';
 
 function main() {
+  Object.assign(window, {$ : jquery, jQuery : jquery});
   setupTitleBar();
 
   let path = document.location.pathname;

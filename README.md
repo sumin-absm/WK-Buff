@@ -1,23 +1,41 @@
-# This project is no longer being developed #
+# WK-Buff v0.1.0
 
-# Nappo Meter
+A Windows overlay for tracking buffs, internal cooldowns, and stacks in **Blue Protocol: Star Resonance**. Built on Nappo Meter.
 
-DPS meter for Star Resonancce
+![WK-Buff overlay showing Vigor Spike, Phantom Arrow, the four Stat Symphony timers, and Perfect Harmony](docs/images/buff-bar.png)
 
-## Requirements
-- ~~Need `nappo` branch of `star-resonance-damage-counter (https://github.com/s-now25/srserver.git)` with path `./../srserver`~~ (build script should take care of this now)
-- Need `MeterHotkey.exe` in `./`
+*The v0.1.0 overlay captured with replayed buff events.*
 
-## How it works
+## Features
 
-- starts `srserver` backend and exec `MeterHotkey.exe`
-- starts frontend electron app
-- frontend and backend communicates via http server on port 8703
-    - frontend and backend used to be 2 separate processes, this can be optimized to not go through http
+| Buff | What the overlay shows |
+| --- | --- |
+| **Stat Symphony** | Separate timers for buffs gained from Basic Attacks, Special Attacks, Mastery Skills, and Ultimate Skills. The stack counter shows the total out of four. |
+| **Perfect Harmony** | A circular timer with a **light blue** ring while waiting for activation and a **green** ring while the effect is active. |
+| **Phantom Arrow** | The center shows the current stacks. The inner ring shows the internal cooldown, which starts at 7 seconds or 10 seconds with the alternate node. Special Attacks can shorten it by 0.6 seconds. The outer ring starts at 60 seconds and refills on a stack refresh, including when Phantom Arrow triggers at maximum stacks. |
+| **Vigor Spike** | The remaining buff duration and cooldown. A `~` marks an estimated cooldown while the overlay waits for server data. |
+| **Other features** | Spiral Flame and other supported buffs, a separate stats window, and settings for which buffs appear, their order, and the overlay size. |
 
-## Building
+## Download and run
 
-```
-./scripts/fullbuild (meter|buff|all)
-```
+- **Release asset** `WK-Buff-v0.1.0-win-x64.zip`
+- **Requirements** Windows x64, [Npcap](https://npcap.com/#download), and [.NET 10 Runtime for Windows x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)
 
+1. Download the ZIP from [GitHub Releases](https://github.com/sumin-absm/WK-Buff/releases/tag/v0.1.0).
+2. Extract the entire ZIP to a writable folder. Keep `WK-Buff.exe` alongside `resources`, `locales`, and the bundled DLLs.
+3. Run `WK-Buff.exe`, then trigger a supported buff in the game.
+4. Hover over the overlay's drag handle to reveal the settings and exit buttons. Use the settings to choose and reorder buffs.
+
+To keep your overlay settings when upgrading, close the app and copy `cooldownWinConfig.json` from the previous folder into the new one.
+
+The bundled Node-API host runs the packet decoder on .NET 10. The upstream decoder assembly was compiled for `net8.0-windows`.
+
+## v0.1.0 verification
+
+Replay tests covered Stat Symphony stack changes, Perfect Harmony's ring colors, and Phantom Arrow's cooldown reduction and 60-second refresh. Package tests also verified two-row layout, Settings and Exit click handling, and the .NET 10 decoder. Live in-game verification is pending.
+
+## Credits and licenses
+
+This project is based on Snow's [Nappo Meter](https://github.com/s-now25/nappo-meter). The overlay's license notice is in [LICENSE](LICENSE).
+
+The bundled `srserver` backend is licensed under AGPL-3.0. Its [source and build files](https://github.com/s-now25/srserver/tree/6bb8b3172bf6fc4afec646cfb02c428f6d58bbbb) and [license](https://github.com/s-now25/srserver/blob/6bb8b3172bf6fc4afec646cfb02c428f6d58bbbb/LICENSE) are available at the pinned commit. The ZIP includes license notices for `srserver`, Electron, Chromium, and `node-api-dotnet`.
