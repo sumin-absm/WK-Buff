@@ -45,5 +45,10 @@ export const afterSign = async function(context) {
   if (cooldownWinMode) {
     console.log(`cooldownWinMode afterSign cleanup`);
     createZip(context);
+    const root = path.dirname(context.packager.projectDir);
+    if (fs.existsSync(path.join(root, 'WK-Buff', 'WK-Buff.exe'))) {
+      const {installLocalBuff} = await import('./installLocalBuff.mjs');
+      installLocalBuff(context.appOutDir, root);
+    }
   }
 };

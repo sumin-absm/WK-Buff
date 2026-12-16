@@ -1,10 +1,10 @@
-import {app, BrowserWindow, dialog, ipcMain, screen} from 'electron';
+import {app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, screen, shell, Tray} from 'electron';
 import {exec} from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import {cooldownWinInit, getCooldownWinBounds, resetCooldownWinConfig, sendCooldownWinSettingContent, setCooldownWinConfig, setCooldownWinState} from './cooldownWin';
+import {cooldownWinInit, getCooldownWinBounds, resetCooldownWinConfig, resetOverlayPositions, sendCooldownWinSettingContent, setCooldownWinConfig, setCooldownWinState} from './cooldownWin';
 import {cooldownWinMode} from './cooldownWinMode';
 import {mechHelperInit, setMechHelperState} from './mechHelper';
 // import {jp} from './locales/jp';
@@ -40,6 +40,72 @@ let mechHelperWin: BrowserWindow;
 let cooldownWinSettingWin: BrowserWindow;
 const breakdownData: {[key: number]: {title: string, html: string, meterState: any}} = {};
 let pendingDirPicker = false;
+let tray: Tray | undefined;
+let checkingUpdates = false;
+
+async function checkForUpdates() {
+  if (checkingUpdates) return;
+  checkingUpdates = true;
+  try {
+    const response = await fetch('https://api.github.com/repos/sumin-absm/WK-Buff/releases/latest', {
+      signal : AbortSignal.timeout(10000),
+      headers : {'User-Agent' : 'WK-Buff/' + app.getVersion()},
+    });
+    if (!response.ok) throw new Error('GitHub returned ' + response.status);
+    const release = await response.json();
+    const match = /^v?(\d+)\.(\d+)\.(\d+)$/.exec(release.tag_name);
+    if (!match) throw new Error('Unexpected release tag');
+    const current = app.getVersion().split('.').map(Number);
+    const latest = match.slice(1).map(Number);
+    const index = latest.findIndex((part, i) => part !== current[i]);
+    const available = index >= 0 && latest[index] > current[index];
+    const result = await dialog.showMessageBox({
+      type : 'info', title : 'WK-Buff',
+      message : available ? 'WK-Buff ' + release.tag_name + ' is available.' : 'WK-Buff is up to date.',
+      detail : 'Installed version: ' + app.getVersion(),
+      buttons : available ? ['View release', 'Later'] : ['OK'],
+      cancelId : available ? 1 : 0,
+    });
+    if (available && result.response === 0) {
+      await shell.openExternal('https://github.com/sumin-absm/WK-Buff/releases/tag/' + release.tag_name);
+    }
+  } catch (error) {
+    console.error('Update check failed', error);
+    await dialog.showMessageBox({type : 'warning', title : 'WK-Buff',
+      message : 'Could not reach the GitHub release. Please try again later.'});
+  } finally {
+    checkingUpdates = false;
+  }
+}
+
+function showOverlaySettings() {
+  if (!isWindowValid(cooldownWin)) return;
+  if (!isWindowValid(cooldownWinSettingWin)) {
+    void openCooldownWinSetting();
+    return;
+  }
+  if (cooldownWinSettingWin.isMinimized()) cooldownWinSettingWin.restore();
+  cooldownWinSettingWin.show();
+  cooldownWinSettingWin.focus();
+}
+
+function createOverlayTray() {
+  const icon = nativeImage.createFromPath(path.join(app.getAppPath(), 'assets/sr/cls_windknight.png'));
+  tray = new Tray(icon.resize({width : 24, height : 24}));
+  tray.setToolTip('WK-Buff v' + app.getVersion());
+  tray.setContextMenu(Menu.buildFromTemplate([
+    {label : 'Settings', click : showOverlaySettings},
+    {label : 'Reset window positions', click : () => {
+      resetOverlayPositions(cooldownWin, statWindow);
+      if (isWindowValid(cooldownWinSettingWin)) cooldownWinSettingWin.center();
+    }},
+    {label : 'Check for updates', click : checkForUpdates},
+    {type : 'separator'},
+    {label : 'Exit WK-Buff', click : () => app.quit()},
+  ]));
+  tray.on('double-click', showOverlaySettings);
+  app.on('will-quit', () => tray?.destroy());
+}
 
 const bDebugEnabled = (!app.isPackaged && app.commandLine.hasSwitch('debug'));
 const bNoMeterWindow = cooldownWinMode;
@@ -241,8 +307,9 @@ function noMeterWindowMode() {
     'meterConfigPath' : app.commandLine.getSwitchValue('meterConfigPath'),
     'bUseEventReadable' : bUseEventReadable,
   };
-  meter.run(null, options).then(() => {
-    openCooldownWin();
+  meter.run(null, options).then(async () => {
+    await openCooldownWin();
+    if (isWindowValid(cooldownWin)) createOverlayTray();
   });
 }
 
@@ -557,8 +624,11 @@ async function openCooldownWinSetting() {
     });
 
     const [x, y] = getPositionNextToWin(cooldownWin, width, getCooldownWinBounds());
-    if (!isNaN(x) && !isNaN(y)) {
-      cooldownWinSettingWin.setPosition(x, y);
+    if (Number.isFinite(x) && Number.isFinite(y)) {
+      const area = screen.getDisplayNearestPoint({x, y}).workArea;
+      cooldownWinSettingWin.setPosition(
+          Math.max(area.x, Math.min(x, area.x + area.width - width)),
+          Math.max(area.y, Math.min(y, area.y + area.height - height)));
     }
     createPromiseForWindowReady(cooldownWinSettingWin, 'cooldownWinSettingWin');
 
@@ -619,4 +689,9 @@ async function startMeterHotkey() {
 
 // console.log(`NODE MODULE VERSION: ${process.versions.modules}`);  // 139
 
-startApp();
+if (bNoMeterWindow && !app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  if (bNoMeterWindow) app.on('second-instance', showOverlaySettings);
+  startApp();
+}

@@ -1,4 +1,4 @@
-# WK-Buff v0.1.0
+# WK-Buff v0.1.1
 
 A Windows overlay for tracking buffs, internal cooldowns, and stacks in **Blue Protocol: Star Resonance**. Built on Nappo Meter.
 
@@ -18,10 +18,10 @@ A Windows overlay for tracking buffs, internal cooldowns, and stacks in **Blue P
 
 ## Download and run
 
-- **Release asset** `WK-Buff-v0.1.0-win-x64.zip`
+- **Release asset** `WK-Buff-v0.1.1-win-x64.zip`
 - **Requirements** Windows x64, [Npcap](https://npcap.com/#download), and [.NET 10 Runtime for Windows x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)
 
-1. Download the ZIP from [GitHub Releases](https://github.com/sumin-absm/WK-Buff/releases/tag/v0.1.0).
+1. Download the ZIP from [GitHub Releases](https://github.com/sumin-absm/WK-Buff/releases/tag/v0.1.1).
 2. Extract the entire ZIP to a writable folder. Keep `WK-Buff.exe` alongside `resources`, `locales`, and the bundled DLLs.
 3. Run `WK-Buff.exe`, then trigger a supported buff in the game.
 4. Hover over the overlay's drag handle to reveal the settings and exit buttons. Use the settings to choose and reorder buffs.
@@ -30,7 +30,13 @@ To keep your overlay settings when upgrading, close the app and copy `cooldownWi
 
 The bundled Node-API host runs the packet decoder on .NET 10. The upstream decoder assembly was compiled for `net8.0-windows`.
 
-## v0.1.0 verification
+## Tray controls
+
+Double-click the WK-Buff icon in the Windows notification area to open Settings. Launching WK-Buff again also opens Settings in the running instance.
+
+Right-click the icon to reset window positions on the primary monitor, check GitHub for updates, or exit. Resetting positions preserves your buff selection, order, and size. Update checks run on request. When a newer version is available, choose **View release** to open its GitHub page.
+
+## v0.1.1 verification
 
 Replay tests covered Stat Symphony stack changes, Perfect Harmony's ring colors, and Phantom Arrow's cooldown reduction and 60-second refresh. Package tests also verified two-row layout, Settings and Exit click handling, and the .NET 10 decoder. Live in-game verification is pending.
 

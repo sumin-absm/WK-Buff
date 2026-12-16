@@ -280,6 +280,20 @@ export function setCooldownWinState(key: string, value: any) {
   cooldownWinState[key] = value;
 }
 
+export function resetOverlayPositions(bar: BrowserWindow, stats: BrowserWindow) {
+  const area = screen.getPrimaryDisplay().workArea;
+  const barPosition = {x : area.x + Math.max(0, Math.floor((area.width - bar.getSize()[0]) / 2)),
+                       y : area.y + 24};
+  const statsPosition = {x : area.x + Math.max(0, area.width - 316),
+                         y : area.y + Math.max(0, Math.min(280, area.height - 500))};
+  cooldownWinConfig.windowLocation = barPosition;
+  cooldownWinConfig.statWindowConfig ??= {};
+  cooldownWinConfig.statWindowConfig.windowLocation = statsPosition;
+  bar.setPosition(barPosition.x, barPosition.y);
+  if (isWindowValid(stats)) stats.setPosition(statsPosition.x, statsPosition.y);
+  saveCooldownWinConfig();
+}
+
 export function setupWinLocation(keys: [ string ], win) {
   let winLocation;
   try {

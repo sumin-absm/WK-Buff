@@ -1,7 +1,7 @@
 {
   "name": "wk-buff",
   "productName": "WK-Buff",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "author": "Snow",
   "main": "./out/main/main.js",
   "win": {
