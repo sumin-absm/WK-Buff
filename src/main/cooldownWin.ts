@@ -24,7 +24,37 @@ const cooldownWinState = {
   'configPath' : defaultConfigPath,
 };
 
-let cooldownWinConfig = {};
+let cooldownWinConfig: Record<string, any> = {};
+export const layoutSlots = [1, 2, 3];
+
+export function activeLayout() {
+  return layoutSlots.includes(cooldownWinConfig.activeLayout) ? cooldownWinConfig.activeLayout : 1;
+}
+
+// Keep the active layout in the original fields for compatibility with v0.1.x.
+export function switchLayout(slot: number) {
+  const current = activeLayout();
+  if (!layoutSlots.includes(slot) || slot === current) return false;
+  const previous = cooldownWinConfig;
+  const {windowScale, radius, cooldowns} = previous;
+  const layouts = {...previous.layouts, [current] : {windowScale, radius, cooldowns}};
+  const next = layouts[slot] ?? layouts[current];
+  delete layouts[slot];
+  const buffs = structuredClone(next.cooldowns);
+  migrateCooldownSettings(buffs);
+  const defaults = structuredClone(DefaultCooldownWinConfig.cooldowns);
+  deepOverlay(defaults, buffs);
+  cooldownWinConfig = {...previous, activeLayout : slot, layouts,
+    windowScale : next.windowScale, radius : next.radius, cooldowns : defaults};
+  try {
+    saveCooldownWinConfig();
+  } catch (error) {
+    cooldownWinConfig = previous;
+    throw error;
+  }
+  sendCooldownWinContent();
+  return true;
+}
 let window;
 
 
@@ -503,8 +533,15 @@ export function sendCooldownWinSettingContent(settingWin: BrowserWindow) {
   const content = `
     <div class="settingTableWrapper">
       <table class="settingTable">
-        <thead><tr><th colspan=4 class="tdName">Cooldown Settings</th></tr></thead>
+        <thead><tr><th colspan=4 class="tdName">Buff bar presets</th></tr></thead>
         <tbody class="singleRow">
+        <tr><td colspan="4">
+          <div class="buffPresets" role="group" aria-label="Buff bar presets">
+            ${layoutSlots.map(slot => `<button type="button" data-slot="${slot}"
+              aria-pressed="${slot === activeLayout()}">Preset ${slot}</button>`).join('')}
+          </div>
+          <div class="presetHint">Changes save automatically. New presets copy the current bar.</div>
+        </td></tr>
         ${scaleSliderContent}
         ${radiusSliderContent}
         </tbody>

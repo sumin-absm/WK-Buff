@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import {cooldownWinInit, getCooldownWinBounds, resetCooldownWinConfig, resetOverlayPositions, sendCooldownWinSettingContent, setCooldownWinConfig, setCooldownWinState} from './cooldownWin';
+import {activeLayout, layoutSlots, switchLayout, cooldownWinInit, getCooldownWinBounds, resetCooldownWinConfig, resetOverlayPositions, sendCooldownWinSettingContent, setCooldownWinConfig, setCooldownWinState} from './cooldownWin';
 import {cooldownWinMode} from './cooldownWinMode';
 import {mechHelperInit, setMechHelperState} from './mechHelper';
 // import {jp} from './locales/jp';
@@ -93,8 +93,30 @@ function createOverlayTray() {
   const icon = nativeImage.createFromPath(path.join(app.getAppPath(), 'assets/sr/cls_windknight.png'));
   tray = new Tray(icon.resize({width : 24, height : 24}));
   tray.setToolTip('WK-Buff v' + app.getVersion());
-  tray.setContextMenu(Menu.buildFromTemplate([
+  refreshTrayMenu();
+  tray.on('double-click', showOverlaySettings);
+  app.on('will-quit', () => tray?.destroy());
+}
+
+function selectPreset(slot: number) {
+  try {
+    if (switchLayout(slot) && isWindowValid(cooldownWinSettingWin)) {
+      sendCooldownWinSettingContent(cooldownWinSettingWin);
+    }
+  } catch (error) {
+    console.error(error);
+    dialog.showErrorBox('WK-Buff', 'Could not switch presets. Check your settings file and folder permissions.');
+  }
+  refreshTrayMenu();
+}
+
+function refreshTrayMenu() {
+  tray?.setContextMenu(Menu.buildFromTemplate([
     {label : 'Settings', click : showOverlaySettings},
+    {label : 'Buff bar presets', submenu : layoutSlots.map(slot => ({
+      label : 'Preset ' + slot, type : 'radio' as const, checked : activeLayout() === slot,
+      click : () => selectPreset(slot),
+    }))},
     {label : 'Reset window positions', click : () => {
       resetOverlayPositions(cooldownWin, statWindow);
       if (isWindowValid(cooldownWinSettingWin)) cooldownWinSettingWin.center();
@@ -103,8 +125,6 @@ function createOverlayTray() {
     {type : 'separator'},
     {label : 'Exit WK-Buff', click : () => app.quit()},
   ]));
-  tray.on('double-click', showOverlaySettings);
-  app.on('will-quit', () => tray?.destroy());
 }
 
 const bDebugEnabled = (!app.isPackaged && app.commandLine.hasSwitch('debug'));
@@ -553,7 +573,10 @@ async function startApp() {
 
   ipcMain.handle('reloadConfig', () => reloadConfig());
 
-  ipcMain.handle('setCooldownWinConfig', (event, key, value) => setCooldownWinConfig(key, value));
+  ipcMain.handle('setCooldownWinConfig', (event, key, value) => {
+    if (key[0] === 'activeLayout') return selectPreset(value);
+    return setCooldownWinConfig(key, value);
+  });
   ipcMain.handle('setCooldownWinState', (event, key, value) => setCooldownWinState(key, value));
   ipcMain.handle('setStatWindowState', (event, key, value) => setStatWindowState(key, value));
   ipcMain.handle('setMechHelperState', (event, key, value) => setMechHelperState(key, value));

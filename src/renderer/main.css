@@ -317,3 +317,25 @@ td.tdBold {
   user-input: none;
   cursor: grabbing !important;
 }
+.buffPresets {
+  display: flex;
+  gap: 6px;
+  padding: 6px 4px;
+}
+.buffPresets button {
+  flex: 1;
+  padding: 6px;
+  border: 1px solid #617184;
+  border-radius: 5px;
+  background: #233042;
+  color: #e5edf7;
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+}
+.buffPresets button:hover { border-color: #92defd; }
+.buffPresets button[aria-pressed="true"] {
+  background: #89dafa;
+  color: #102438;
+  font-weight: bold;
+}
+.presetHint { font-size: 11px; color: #c6d4e2; padding: 0 4px 6px; white-space: normal; }

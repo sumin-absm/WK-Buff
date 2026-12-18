@@ -13,6 +13,9 @@ function setupToggleSwitch(inputId: string, keys: any, currentValue: boolean) {
 }
 
 function initialize(config) {
+  $('.buffPresets button').on('click', function() {
+    window.electronApi.setCooldownWinConfig(['activeLayout'], Number(this.dataset.slot));
+  });
   // cooldown window config
   $('input.cooldownCheckbox').each((i, element) => {
     const e = $(element);
@@ -137,7 +140,7 @@ export function cooldownWinSettingRenderMain() {
     }
 
     if (what == 'cooldownWinSettingContent') {
-      $('.settingTableWrapper').html(data.html);
+      $('#settingWindow > .settingTableWrapper').replaceWith(data.html);
       initialize();
       setupTableDragHandles();
       resizeWindowHeight(window, resizePadding, 800);
