@@ -8,6 +8,8 @@ import {updateStat} from '../../statWindow';
 import {timesyncAddTimestamp, timesyncAdjustTime} from '../../timesync';
 
 import {buffRequireFireMatchTarget, getBuffWhitelist} from './buffWhitelist';
+import {liveBuffs} from './liveBuffs';
+import {cooldownWinMode} from '../../cooldownWinMode';
 import {createTimedBuffTracker, isBuffRemoval, phantomArrowStackId, statSymphonyBuffs, timedBuffIds} from './timedBuffs';
 
 const db = {
@@ -87,7 +89,11 @@ function newDamageEvent(
 }
 
 function deadEvent(ts, characterId) {
-  if (isCurrentPlayer(characterId)) timedBuffTracker.clearPhantomArrow();
+  if (isCurrentPlayer(characterId)) {
+    liveBuffs.clear();
+    notifyLive();
+    timedBuffTracker.clearPhantomArrow();
+  }
   const e = {
     'TimestampMs' : ts,
     'SequenceNumber' : 0,
@@ -182,6 +188,10 @@ export const timedBuffTracker = createTimedBuffTracker(() => {
 const symphonyIds = new Set(statSymphonyBuffs.map(buff => buff.id));
 const instanceRenewals = new Set(['1', '3', '5', 'BuffEventAddTo', 'BuffEventReplace', 'BuffEventStackLayer']);
 
+function notifyLive(id?: string) {
+  for (const fn of Object.values(shimEventHooks.liveBuffEvent)) fn(id);
+}
+
 function newBuffEvent(ts, targetId, buffId, layer, createTime, duration, extraData) {
   if (isCurrentPlayer(targetId)) {
     const isAdd = extraData?.logicEffectType === 'BuffEffectAddBuffs';
@@ -189,6 +199,11 @@ function newBuffEvent(ts, targetId, buffId, layer, createTime, duration, extraDa
     const id = (isChange ? timedBuffTracker.idForInstance(extraData?.buffUuid) : undefined) || String(buffId);
     const isRefresh = isChange || ['5', 'BuffEventStackLayer'].includes(String(extraData?.type)) ||
         String(extraData?.patternName).startsWith('BuffInfo_Refresh');
+    if (cooldownWinMode && (isAdd || isChange)) {
+      const changed = liveBuffs.observe(String(buffId), extraData.buffUuid, ts,
+          timesyncAdjustTime(Number(isChange ? extraData.changeCreateTime : createTime)), duration, layer, isChange);
+      if (changed) notifyLive(changed);
+    }
     if (id && timedBuffIds.includes(id)) {
       timedBuffTracker.update({
         id,
@@ -294,7 +309,11 @@ let currentUserUuid = Long.ZERO;
 function currentUserUuidHook(uuid) {
   const changed = !currentUserUuid.eq(uuid);
   currentUserUuid = uuid;
-  if (changed) timedBuffTracker.clear();
+  if (changed) {
+    liveBuffs.clear();
+    timedBuffTracker.clear();
+    notifyLive();
+  }
 }
 
 let buffRemovalHookInstalled = false;
@@ -318,8 +337,12 @@ export function installTimedBuffRemovalHook(PacketProcessor) {
         const receivedAt = Date.now();
         const changeTime = timesyncAdjustTime(Number(effect.TriggerTime));
         if (isBuffRemoval(effect.Type)) {
+          const removed = liveBuffs.remove(effect.BuffUuid, changeTime);
+          if (removed) notifyLive(removed);
           timedBuffTracker.removeInstance(effect.BuffUuid, receivedAt, changeTime);
         } else if (effect.BuffUuid && isInstanceRenewal(effect)) {
+          const renewed = liveBuffs.observe('', effect.BuffUuid, receivedAt, changeTime, undefined, undefined, true, true);
+          if (renewed) notifyLive(renewed);
           const id = timedBuffTracker.idForInstance(effect.BuffUuid);
           if (id && (symphonyIds.has(id) || id === phantomArrowStackId)) {
             timedBuffTracker.update({
@@ -354,6 +377,7 @@ function serverChangeHook() {
   };
   pushEvent(e);
 
+  liveBuffs.clear();
   timedBuffTracker.clear();
   for (const i in shimEventHooks.serverChangeEvent) {
     const fn = shimEventHooks.serverChangeEvent[i];
@@ -431,6 +455,7 @@ function newEntityAttribute(ts, entityUuid, attrName, value) {
 export const shimEventHooks: {[key: string]: {[key: string]: (...args: any[]) => void}} = {
   serverChangeEvent : {},
   timedBuffEvent : {},
+  liveBuffEvent : {},
 };
 
 export const srserverShim = {
@@ -444,5 +469,6 @@ export const srserverShim = {
   packetFilter : packetFilter,
   newEntityAttribute : newEntityAttribute,
   timeSyncEvent : timeSyncEvent,
-  getBuffWhitelist : getBuffWhitelist,
+  // The decoder's fixed allowlist would discard unknown IDs before discovery.
+  getBuffWhitelist : cooldownWinMode ? undefined : getBuffWhitelist,
 };

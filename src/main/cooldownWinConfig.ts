@@ -45,6 +45,7 @@ export const DefaultCooldownWinConfig = {
 const greyColor = '#8e8e8e';
 const greenColor = '#6fdb6f';
 type CooldownConfig = {
+  custom?: boolean;
   id: string;
   settingName: string;
   icon: string;
@@ -170,12 +171,12 @@ export const SupportedCooldowns: CooldownConfig[] = [
   },
 ];
 
-type BuffSettings = Record<string, {enable?: boolean; order?: number}>;
+type BuffSettings = Record<string, {enable?: boolean; order?: number; customName?: string}>;
 
 export function migrateCooldownSettings(cooldowns: BuffSettings) {
   const migrate = (oldId: string, ids: string[]) => {
     const old = cooldowns[oldId];
-    if (!old) return;
+    if (!old || old.customName) return;
     ids.forEach((id, index) => {
       if (cooldowns[id]) return;
       const order = Number(old.order);
@@ -185,6 +186,6 @@ export function migrateCooldownSettings(cooldowns: BuffSettings) {
   migrate('3002412', [vigorBuffId]);
   migrate('3051431', statSymphonyBuffs.map(buff => buff.id));
   for (const id of ['2204371', '3002411', '3002412', '3002011', '3051431']) {
-    delete cooldowns[id];
+    if (!cooldowns[id]?.customName) delete cooldowns[id];
   }
 }

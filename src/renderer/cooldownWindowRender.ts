@@ -9,6 +9,7 @@ type TimerView = {
   text: HTMLElement;
   circumference: number;
   prefix: string;
+  stack?: HTMLElement | null;
 };
 
 let state = {};
@@ -36,7 +37,7 @@ function createTimerView(id: string, textId: string, prefix = ''): TimerView {
   const text = document.getElementById(textId);
   const circumference = 2 * Math.PI * circle.r.baseVal.value;
   circle.style.strokeDasharray = String(circumference);
-  return {id, circle, text, circumference, prefix};
+  return {id, circle, text, circumference, prefix, stack:document.getElementById('customStack_' + id)};
 }
 
 function updateTimerView(view: TimerView, timer: TimedBuff | undefined, now: number) {
@@ -48,6 +49,10 @@ function updateTimerView(view: TimerView, timer: TimedBuff | undefined, now: num
   view.circle.style.visibility = fraction > 0 ? 'visible' : 'hidden';
   const timeText = hasCountdown ? `${(Math.ceil(remaining / 100) / 10).toFixed(1)}s` : 'ON';
   const label = remaining > 0 ? `${view.prefix}${timer.estimated ? '~' : ''}${timeText}` : '';
+  if (view.stack) {
+    const count = remaining > 0 ? '×' + (timer?.stacks ?? 1) : '';
+    if (view.stack.textContent !== count) view.stack.textContent = count;
+  }
   if (view.text.textContent !== label) view.text.textContent = label;
 }
 

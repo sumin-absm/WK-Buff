@@ -21,6 +21,21 @@
       <div class="titleBarButtonRight appVersion"></div>
     </div>
     <div class="mainWindow scrollable" id="settingWindow">
+      <details id="finder">
+        <summary>Live buff finder &amp; custom buffs</summary>
+        <p>Recent effects on your character. Select a result or enter a buff ID below.</p>
+        <div class="finderLine">
+          <input type="search" id="buffQuery" placeholder="Search by buff name or ID" aria-label="Search by buff name or ID">
+          <button id="buffFilter" aria-pressed="false">Active only</button>
+        </div>
+        <div id="buffList"></div>
+        <form id="buffAdd" class="finderLine">
+          <input id="buffId" inputmode="numeric" placeholder="Buff ID" aria-label="Buff ID" maxlength="10" required>
+          <input id="buffAlias" placeholder="Display name (optional)" aria-label="Display name" maxlength="24">
+          <button>Add to preset</button>
+        </form>
+        <div role="status" id="buffStatus"></div>
+      </details>
       <div class="settingTableWrapper">
       </div>
     </div>

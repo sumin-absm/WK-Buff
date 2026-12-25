@@ -1,4 +1,4 @@
-# WK-Buff v0.2.0
+# WK-Buff v0.3.0
 
 A Windows overlay for tracking buffs, internal cooldowns, and stacks in **Blue Protocol: Star Resonance**. Built on Nappo Meter.
 
@@ -18,10 +18,10 @@ A Windows overlay for tracking buffs, internal cooldowns, and stacks in **Blue P
 
 ## Download and run
 
-- **Release asset** `WK-Buff-v0.2.0-win-x64.zip`
+- **Release asset** `WK-Buff-v0.3.0-win-x64.zip`
 - **Requirements** Windows x64, [Npcap](https://npcap.com/#download), and [.NET 10 Runtime for Windows x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)
 
-1. Download the ZIP from [GitHub Releases](https://github.com/sumin-absm/WK-Buff/releases/tag/v0.2.0).
+1. Download the ZIP from [GitHub Releases](https://github.com/sumin-absm/WK-Buff/releases/tag/v0.3.0).
 2. Extract the entire ZIP to a writable folder. Keep `WK-Buff.exe` alongside `resources`, `locales`, and the bundled DLLs.
 3. Run `WK-Buff.exe`, then trigger a supported buff in the game.
 4. Hover over the overlay's drag handle to reveal the settings and exit buttons. Use the settings to choose and reorder buffs.
@@ -29,6 +29,12 @@ A Windows overlay for tracking buffs, internal cooldowns, and stacks in **Blue P
 To keep your overlay settings when upgrading, close the app and copy `cooldownWinConfig.json` from the previous folder into the new one.
 
 The bundled Node-API host runs the packet decoder on .NET 10. The upstream decoder assembly was compiled for `net8.0-windows`.
+
+## Live buff finder
+
+Open **Settings → Live buff finder & custom buffs**. Search the last 200 distinct buff IDs seen on your character by ID or name. Use **Active only** to hide expired effects. Choose **Select**, enter an optional short label, then choose **Add to preset**. You can also enter a buff ID directly. Use the buff ID, not the skill ID.
+
+Each preset supports 24 custom entries. Drag to reorder, toggle visibility, or use **×** to remove an entry. Custom tiles show remaining time and stacks. **ON** means the effect has no reported duration. Missing removal events may leave it visible until a reset. Names depend on the bundled game data. The recent list stays in memory and clears on death, character change, server change or exit.
 
 ## Buff bar presets
 

@@ -33,6 +33,7 @@ contextBridge.exposeInMainWorld('electronApi', {
 
   'openCooldownWin' : () => ipcRenderer.invoke('openCooldownWin'),
   'openCooldownWinSetting' : () => ipcRenderer.invoke('openCooldownWinSetting'),
+  'buffFinder' : (action, id, label) => ipcRenderer.invoke('buffFinder', action, id, label),
   'setCooldownWinConfig' : (key, value) => ipcRenderer.invoke('setCooldownWinConfig', key, value),
   'setCooldownWinState' : (key, value) => ipcRenderer.invoke('setCooldownWinState', key, value),
   'setStatWindowState' : (key, value) => ipcRenderer.invoke('setStatWindowState', key, value),

@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import {activeLayout, layoutSlots, switchLayout, cooldownWinInit, getCooldownWinBounds, resetCooldownWinConfig, resetOverlayPositions, sendCooldownWinSettingContent, setCooldownWinConfig, setCooldownWinState} from './cooldownWin';
+import {buffFinder, activeLayout, layoutSlots, switchLayout, cooldownWinInit, getCooldownWinBounds, resetCooldownWinConfig, resetOverlayPositions, sendCooldownWinSettingContent, setCooldownWinConfig, setCooldownWinState} from './cooldownWin';
 import {cooldownWinMode} from './cooldownWinMode';
 import {mechHelperInit, setMechHelperState} from './mechHelper';
 // import {jp} from './locales/jp';
@@ -573,6 +573,12 @@ async function startApp() {
 
   ipcMain.handle('reloadConfig', () => reloadConfig());
 
+  ipcMain.handle('buffFinder', (event, action, id, label) => {
+    if (!isWindowValid(cooldownWinSettingWin) || event.sender !== cooldownWinSettingWin.webContents) return;
+    const result = buffFinder(action, id, label);
+    if (result === '') sendCooldownWinSettingContent(cooldownWinSettingWin);
+    return result;
+  });
   ipcMain.handle('setCooldownWinConfig', (event, key, value) => {
     if (key[0] === 'activeLayout') return selectPreset(value);
     return setCooldownWinConfig(key, value);

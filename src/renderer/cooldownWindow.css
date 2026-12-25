@@ -157,3 +157,7 @@ div.cooldownCenter .timedBuffIcon img {
 .sideButtons svg {
   display: block;
 }
+
+.customDisc { position: absolute; border-radius: 50%; background: radial-gradient(#375776,#142436); z-index: -3; }
+.customLabel { max-width: 88px; overflow: hidden; text-overflow: ellipsis; }
+.timedBuffStacks:empty { display: none; }

@@ -7,6 +7,9 @@ import {dragHandleIcon} from '../renderer/svgIcons';
 import {DefaultCooldownWinConfig, migrateCooldownSettings, SupportedCooldowns} from './cooldownWinConfig';
 import {deepOverlay} from './deepOverlay';
 import {shimEventHooks, timedBuffTracker} from './games/sr/srserverShim.ts'
+import {liveBuffs} from './games/sr/liveBuffs';
+import srData from './games/sr/srGameData.json';
+import {timedBuffIds} from './games/sr/timedBuffs';
 import {phantomArrowResetId} from './games/sr/timedBuffs';
 import {getAppInstalledPath, isWindowValid, openStatWindow} from './main';
 import {generateMechHelperSettings, updateMechHelperConfig} from './mechHelper';
@@ -56,6 +59,7 @@ export function switchLayout(slot: number) {
   return true;
 }
 let window;
+const shownCustom = new Set<string>();
 
 
 function sortCooldownConfigs(configs) {
@@ -66,12 +70,72 @@ function sortCooldownConfigs(configs) {
   });
 }
 
+
+function safeLabel(name: string) {
+  return name.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+function builtIn(id: string) {
+  return timedBuffIds.includes(id) || SupportedCooldowns.some(c => c.id === id);
+}
+function customEntries() {
+  return Object.keys(cooldownWinConfig.cooldowns ?? {}).filter(id =>
+    /^[1-9]\d{0,9}$/.test(id) && !builtIn(id) && typeof cooldownWinConfig.cooldowns[id]?.customName === 'string');
+}
+function barConfigs(): typeof SupportedCooldowns {
+  return [...SupportedCooldowns, ...customEntries().map(id => {
+    const name = safeLabel(cooldownWinConfig.cooldowns[id].customName);
+    return {id, custom:true, settingName:name + ' · ' + id, timerLabel:name,
+      icon:'', bgColor:'#506174', fgColor:'#76dcf6'};
+  })];
+}
+function buffName(id: string) {
+  return cooldownWinConfig.cooldowns[id]?.customName ||
+      SupportedCooldowns.find(c => c.id === id)?.settingName || srData.buff_names[id] || 'Buff ' + id;
+}
+export function buffFinder(action: string, id: string, label: string) {
+  if (action === 'list') return liveBuffs.list(Date.now()).map(row => ({
+    ...row, name:buffName(row.id), known:builtIn(row.id) || !!cooldownWinConfig.cooldowns[row.id]?.customName,
+  }));
+  if (typeof id !== 'string' || !/^[1-9]\d{0,9}$/.test(id) || Number(id) > 4294967295)
+    return 'Enter a valid numeric buff ID.';
+  if (builtIn(id)) return 'This ID is handled by a built-in tracker.';
+  const old = cooldownWinConfig.cooldowns;
+  const updated = {...old};
+  if (action === 'remove') {
+    if (!old[id]?.customName) return 'Custom buff not found.';
+    delete updated[id];
+  } else if (action === 'add') {
+    if (old[id]?.customName) return 'Already registered in this preset.';
+    if (customEntries().length >= 24) return 'This preset already has 24 custom buffs.';
+    const name = typeof label === 'string' ? label.trim() : '';
+    if (name.length > 24) return 'Use up to 24 characters.';
+    updated[id] = {enable:true, customName:name || String(buffName(id)).slice(0,24),
+      order:1 + Math.max(0, ...Object.values(old).map((c:any) => Number(c.order) || 0))};
+  } else return 'Unknown action.';
+  cooldownWinConfig.cooldowns = updated;
+  try { saveCooldownWinConfig(); } catch {
+    cooldownWinConfig.cooldowns = old;
+    return 'Could not save the settings file.';
+  }
+  sendCooldownWinContent();
+  return '';
+}
+
 function sendTimedBuffs() {
   if (!isWindowValid(window)) return;
-  window.webContents.send('onAppData', 'setTimedBuffs', timedBuffTracker.snapshot());
+  const snapshot = timedBuffTracker.snapshot();
+  if (shownCustom.size) {
+    const active = liveBuffs.current(Date.now());
+    for (const id of shownCustom) {
+      const buff = active.get(id);
+      if (buff) snapshot.timers[id] = buff;
+    }
+  }
+  window.webContents.send('onAppData', 'setTimedBuffs', snapshot);
 }
 
 function sendCooldownWinContent() {
+  shownCustom.clear();
   let content = '';
 
   const circles = [];
@@ -79,7 +143,7 @@ function sendCooldownWinContent() {
 
   const sortedConfigs = [];
   let defaultIndex = 0;
-  for (const c of SupportedCooldowns) {
+  for (const c of barConfigs()) {
     const enabled = cooldownWinConfig.cooldowns[c.id] && cooldownWinConfig.cooldowns[c.id].enable;
     if (!enabled || c.disable) continue;
 
@@ -90,6 +154,13 @@ function sendCooldownWinContent() {
   }
   sortCooldownConfigs(sortedConfigs);
 
+  // Reserve space for the controls, bar padding and the gap between 100px tiles.
+  const [width, height] = window.getSize();
+  const zoom = Math.min(1, Math.max(0.2, Number(cooldownWinConfig.windowScale) / 100 || 1));
+  const columns = Math.max(1, Math.floor(((width - 120) / zoom - 10) / 110));
+  const rows = Math.ceil(sortedConfigs.length / columns);
+  const needed = Math.max(240, Math.ceil((rows * 110 + 20) * zoom));
+  if (height !== needed) window.setSize(width, needed, false);
   const stackDisplayId = sortedConfigs.find(config => config.statSymphony)?.id;
   for (const c of sortedConfigs) {
     const id = c.id;
@@ -101,7 +172,7 @@ function sendCooldownWinContent() {
       icon = `<img src="../../${c.icon}" />${icon}`;
     }
 
-    if (c.timerLabel) {
+    if (c.timerLabel && !c.custom) {
       const isPhantomArrow = id === phantomArrowResetId;
       const recharge = c.rechargeId ? `
         <div class="cooldownCircle" style="z-index: 2;">
@@ -120,6 +191,14 @@ function sendCooldownWinContent() {
         ${id === stackDisplayId ? '<div class="timedBuffStacks" id="statSymphonyStacks" title="Stat Symphony stacks"></div>' : ''}
         ${isPhantomArrow ? '<div class="cooldownText timedBuffDuration" id="phantomArrowStacks" title="Phantom Arrow stacks">0</div>' : ''}
         ${recharge}`;
+    }
+
+    if (c.custom) {
+      shownCustom.add(id);
+      icon = `<div class="customDisc" style="width:${2 * radius}px;height:${2 * radius}px"></div>
+        <div class="timedBuffLabel customLabel">${c.timerLabel}</div>
+        <div class="cooldownText timedBuffDuration" id="${id}_text"></div>
+        <div class="timedBuffStacks" id="customStack_${id}"></div>`;
     }
 
     // exCricle
@@ -194,7 +273,7 @@ export function cooldownWinHandleBuff(data: any) {
 
   const parentId = cooldownWinState.buffIdWatchList[data.id];
   let config;
-  for (const c of SupportedCooldowns) {
+  for (const c of barConfigs()) {
     if (c.id == parentId) {
       config = c;
       break;
@@ -353,6 +432,9 @@ export function cooldownWinInit(w: BrowserWindow) {
   if (!w) return;
 
   window = w;
+  shimEventHooks.liveBuffEvent['cooldownWin'] = id => {
+    if (shownCustom.size && (!id || shownCustom.has(id))) sendTimedBuffs();
+  };
   shimEventHooks.timedBuffEvent['cooldownWin'] = sendTimedBuffs;
   loadConfig();
   setupMouseCheck();
@@ -380,7 +462,7 @@ export function getCooldownWinConfig() {
 
 function updateBuffIdWatchList() {
   cooldownWinState.buffIdWatchList = {};
-  for (const c of SupportedCooldowns) {
+  for (const c of barConfigs()) {
     const enabled = cooldownWinConfig.cooldowns[c.id] && cooldownWinConfig.cooldowns[c.id].enable;
     if (!enabled || c.disable || c.timerLabel) continue;
 
@@ -468,7 +550,7 @@ export function sendCooldownWinSettingContent(settingWin: BrowserWindow) {
 
   const sortedConfigs = [];
   let defaultIndex = 0;
-  for (const c of SupportedCooldowns) {
+  for (const c of barConfigs()) {
     if (c.disable) continue;
 
     if (!cooldownWinConfig.cooldowns[c.id]) {
@@ -489,12 +571,12 @@ export function sendCooldownWinSettingContent(settingWin: BrowserWindow) {
 
     try {
       const meterState = meter.getMeterState();
-      const translated = meterState.translationTable.buff[settingName];
+      const translated = !c.custom && meterState.translationTable.buff[settingName];
       settingName = translated ? translated : settingName;
     } catch {
     }
 
-    const icon = c.icon ? `<img class="tdSkillIcon" src="../../${c.icon}" />` : '';
+    const icon = c.custom ? `<button type="button" class="removeCustom" data-id="${c.id}" title="Remove from this preset">×</button>` : c.icon ? `<img class="tdSkillIcon" src="../../${c.icon}" />` : '';
     cooldownCheckboxContent += `
       <tr id="${c.id}">
         <td class="tdDragHandle">${TdDragHandleDiv}</td>

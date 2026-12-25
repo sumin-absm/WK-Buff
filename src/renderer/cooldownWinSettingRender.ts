@@ -128,7 +128,81 @@ function updateTableOrder() {
   });
 }
 
+function setupFinder() {
+  const finder = document.querySelector<HTMLDetailsElement>('#finder')!;
+  const list = document.getElementById('buffList')!;
+  const input = (id:string) => document.getElementById(id) as HTMLInputElement;
+  const status = document.getElementById('buffStatus')!;
+  const filter = document.getElementById('buffFilter')!;
+  const api = window.electronApi;
+  let pending = false;
+  let paused = false;
+  async function refresh() {
+    if (!finder.open || pending || paused) return;
+    pending = true;
+    try {
+      const entries = await api.buffFinder('list');
+      if (!entries || paused) return;
+      const query = input('buffQuery').value.trim().toLowerCase();
+      const activeOnly = filter.getAttribute('aria-pressed') === 'true';
+      const rows = entries.filter(e => (!activeOnly || e.remaining !== 0) &&
+          (e.id.includes(query) || e.name.toLowerCase().includes(query)));
+      const scroll = list.scrollTop;
+      const children = rows.map(e => {
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.disabled = e.known;
+        const time = e.remaining < 0 ? 'ON' : e.remaining === 0 ? 'Ended' : (Math.ceil(e.remaining / 100) / 10).toFixed(1) + 's';
+        for (const value of [e.id, e.name, '×' + e.stacks, time, e.known ? 'Linked' : 'Select']) {
+          const cell = document.createElement('span');
+          cell.textContent = value;
+          row.append(cell);
+        }
+        row.onclick = () => {
+          input('buffId').value = e.id;
+          input('buffAlias').value = e.name.slice(0,24);
+          status.textContent = '';
+          input('buffAlias').select();
+        };
+        return row;
+      });
+      list.replaceChildren(...children);
+      if (!rows.length) list.textContent = entries.length ? 'No matching buffs.' : 'Waiting for your character to receive a buff…';
+      list.scrollTop = scroll;
+    } finally { pending = false; }
+  }
+  list.onpointerdown = () => { paused = true; };
+  window.addEventListener('pointerup', () => { paused = false; });
+  window.addEventListener('pointercancel', () => { paused = false; });
+  finder.ontoggle = () => { refresh(); resizeWindowHeight(window, resizePadding, 800); };
+  input('buffQuery').oninput = refresh;
+  filter.onclick = () => {
+    filter.setAttribute('aria-pressed', String(filter.getAttribute('aria-pressed') !== 'true'));
+    refresh();
+  };
+  document.getElementById('buffAdd')!.onsubmit = async e => {
+    e.preventDefault();
+    const id = input('buffId').value.trim();
+    const error = await api.buffFinder('add', id, input('buffAlias').value);
+    status.textContent = error || 'Added ' + id + ' to the current preset.';
+    if (!error) {
+      input('buffId').value = input('buffAlias').value = '';
+      refresh();
+    }
+  };
+  $('#settingWindow').on('click', '.removeCustom', async function() {
+    const id = this.dataset.id;
+    if (!window.confirm('Remove buff ' + id + ' from this preset?')) return;
+    const error = await api.buffFinder('remove', id);
+    if (error) window.alert(error);
+    status.textContent = error || 'Removed ' + id + '.';
+    refresh();
+  });
+  setInterval(refresh, 500);
+}
+
 export function cooldownWinSettingRenderMain() {
+  setupFinder();
   window.electronApi.onAppData((what: string, data: any) => {
     if (what == 'localizationTable') {
       setLocalizationTable(data);

@@ -339,3 +339,23 @@ td.tdBold {
   font-weight: bold;
 }
 .presetHint { font-size: 11px; color: #c6d4e2; padding: 0 4px 6px; white-space: normal; }
+
+#finder { margin: 6px 3px; padding: 10px; border: 1px solid #477184; border-radius: 8px; background: #152638; color: #d8e7f4; font: 14px Arial,sans-serif; }
+#finder summary { cursor: pointer; color: #99e4ff; font-size: 16px; font-weight: bold; }
+#finder p { margin: 9px 0; }
+.finderLine { display: flex; gap: 6px; }
+#finder input, #finder button, .removeCustom {
+  font: inherit; color: inherit; border: 1px solid #49647e; background: #21394f;
+  border-radius: 5px; padding: 7px; -webkit-app-region: no-drag;
+}
+#finder button, .removeCustom { cursor: pointer; }
+#finder input { flex: 1; min-width: 0; background: #0d1928; }
+#finder input::placeholder { color: #abbcd0; }
+#finder #buffId { flex: 0 1 105px; }
+#buffList { height: 136px; overflow: auto; margin: 8px 0; }
+#buffList button { width: 100%; display: grid; grid-template-columns: 92px 1fr 44px 63px 52px; text-align: left; margin-bottom: 2px; }
+#buffList span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#buffList button:disabled { opacity: .68; cursor: default; }
+#buffList button:hover:enabled, #finder button[aria-pressed="true"], #buffAdd button { background: #92e0fb; color: #102438; }
+#buffStatus:not(:empty) { margin-top: 8px; color: #ffdc91; }
+.removeCustom { color: #ffc2b4; padding: 1px 7px; }
