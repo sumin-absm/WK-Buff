@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import {buffFinder, activeLayout, layoutSlots, switchLayout, cooldownWinInit, getCooldownWinBounds, resetCooldownWinConfig, resetOverlayPositions, sendCooldownWinSettingContent, setCooldownWinConfig, setCooldownWinState} from './cooldownWin';
+import {profileName, profileAction, buffFinder, activeLayout, layoutSlots, switchLayout, cooldownWinInit, getCooldownWinBounds, resetCooldownWinConfig, resetOverlayPositions, sendCooldownWinSettingContent, setCooldownWinConfig, setCooldownWinState} from './cooldownWin';
 import {cooldownWinMode} from './cooldownWinMode';
 import {mechHelperInit, setMechHelperState} from './mechHelper';
 // import {jp} from './locales/jp';
@@ -114,7 +114,7 @@ function refreshTrayMenu() {
   tray?.setContextMenu(Menu.buildFromTemplate([
     {label : 'Settings', click : showOverlaySettings},
     {label : 'Buff bar presets', submenu : layoutSlots.map(slot => ({
-      label : 'Preset ' + slot, type : 'radio' as const, checked : activeLayout() === slot,
+      label : profileName(slot).replaceAll('&', '&&'), type : 'radio' as const, checked : activeLayout() === slot,
       click : () => selectPreset(slot),
     }))},
     {label : 'Reset window positions', click : () => {
@@ -573,6 +573,20 @@ async function startApp() {
 
   ipcMain.handle('reloadConfig', () => reloadConfig());
 
+  ipcMain.handle('profileAction', (event, action, value, slot) => {
+    const win = cooldownWinSettingWin;
+    if (!isWindowValid(win) || event.sender !== win.webContents) return;
+    try {
+      const message = profileAction(win, action, value, slot);
+      if (message !== 'Cancelled' && action !== 'export') {
+        refreshTrayMenu();
+        sendCooldownWinSettingContent(win);
+      }
+      return message;
+    } catch (error) {
+      return error instanceof SyntaxError ? 'Invalid JSON.' : String(error.message);
+    }
+  });
   ipcMain.handle('buffFinder', (event, action, id, label) => {
     if (!isWindowValid(cooldownWinSettingWin) || event.sender !== cooldownWinSettingWin.webContents) return;
     const result = buffFinder(action, id, label);

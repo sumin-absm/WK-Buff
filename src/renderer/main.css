@@ -359,3 +359,22 @@ td.tdBold {
 #buffList button:hover:enabled, #finder button[aria-pressed="true"], #buffAdd button { background: #92e0fb; color: #102438; }
 #buffStatus:not(:empty) { margin-top: 8px; color: #ffdc91; }
 .removeCustom { color: #ffc2b4; padding: 1px 7px; }
+
+.buffPresets button { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.profileTools { padding: 0 4px; }
+.profileTools > div { display: flex; gap: 6px; align-items: center; margin: 5px 0; }
+.profileTools :is(button,input,select), select.buffWarning {
+  border: 1px solid #617184; color: #edf6ff; border-radius: 5px;
+  background: #21374d; padding: 6px; font-size: 13px; -webkit-app-region: no-drag;
+}
+.profileTools button, select.buffWarning { cursor: pointer; }
+.profileTools button:hover { border-color: #92defd; }
+.profileTools input { min-width: 0; flex: 1; background: #132331; }
+.profileTools select { width: 135px; }
+.profileTools [data-action=reset] { color: #ffbdab; }
+#profileStatus { font-size: 12px; color: #a6e1ff; overflow-wrap: anywhere; }
+.warningHeader th { font-size: 13px; color: #c6d4e2; white-space: nowrap; padding: 6px; }
+.warningHeader th:nth-child(2) { color: #ffc079; }
+select.buffWarning { width: 72px; }
+select.buffWarning:has(option:checked:not([value="0"])) { color: #ffcb8d; border-color: #ffae50; }
+#cooldownTable .tdName { overflow-wrap: anywhere; }

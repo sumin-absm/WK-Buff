@@ -1,4 +1,5 @@
-import {BrowserWindow, screen} from 'electron';
+import {cleanName, readProfile, warningOptions} from './profiles';
+import {BrowserWindow, dialog, screen} from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -32,6 +33,69 @@ export const layoutSlots = [1, 2, 3];
 
 export function activeLayout() {
   return layoutSlots.includes(cooldownWinConfig.activeLayout) ? cooldownWinConfig.activeLayout : 1;
+}
+
+export function profileName(slot: number) {
+  return cooldownWinConfig.profileNames?.[slot] || 'Preset ' + slot;
+}
+function warningSeconds(id: string) {
+  const value = cooldownWinConfig.cooldowns[id]?.warningSeconds;
+  return warningOptions.includes(value) ? value : 0;
+}
+
+function exportActive() {
+  const {windowScale, radius, cooldowns} = cooldownWinConfig;
+  const buffs = barConfigs().filter(c => !c.disable);
+  sortCooldownConfigs(buffs);
+  return {format:'WK-Buff/1', name:profileName(activeLayout()), windowScale:Number(windowScale),
+    radius:Number(radius), buffs:buffs.map(({id, custom}, order) => ({
+      id, order, enable:!!cooldowns[id].enable, warningSeconds:warningSeconds(id),
+      customName:custom ? cooldowns[id].customName : undefined,
+    }))};
+}
+
+export function profileAction(win: BrowserWindow, action: string, value: any, slot: number) {
+  if (slot !== activeLayout()) throw Error('Profile changed. Try again.');
+  const before = cooldownWinConfig;
+  const names = {...before.profileNames};
+  const filters = [{name:'WK-Buff profile', extensions:['json']}];
+  const confirm = (message:string) => dialog.showMessageBoxSync(win, {
+    type:'question', buttons:['Cancel', 'Replace'], defaultId:0, cancelId:0, message,
+  }) === 1;
+  let next = {...before, profileNames:names};
+  if (action === 'export') {
+    const data = exportActive();
+    readProfile(data);
+    const dest = dialog.showSaveDialogSync(win, {filters, defaultPath:'WK-Buff-profile-' + slot + '.json'});
+    if (!dest) return 'Cancelled';
+    if (!dest.toLowerCase().endsWith('.json') || path.basename(dest).toLowerCase() === 'cooldownwinconfig.json')
+      throw Error('Choose a separate .json file.');
+    fs.writeFileSync(dest, JSON.stringify(data,null,2), 'utf8');
+    return 'Profile exported.';
+  } else if (action === 'import') {
+    const file = dialog.showOpenDialogSync(win, {filters, properties:['openFile']})?.[0];
+    if (!file) return 'Cancelled';
+    const stat = fs.statSync(file);
+    if (!stat.isFile() || stat.size > 65536) throw Error('Choose a profile smaller than 64 KB.');
+    const data = readProfile(JSON.parse(fs.readFileSync(file,'utf8').replace(/^\uFEFF/,'')));
+    if (!confirm('Replace slot ' + slot + ' (' + profileName(slot) + ') with ' + data.name + '?')) return 'Cancelled';
+    names[slot] = data.name;
+    Object.assign(next, data.layout);
+  } else if (action === 'rename') {
+    names[slot] = cleanName(value);
+  } else if (action === 'copy') {
+    if (!layoutSlots.includes(value) || value === slot) throw Error('Choose a different slot.');
+    if (!confirm('Replace the buff settings in slot ' + value + ' (' + profileName(value) + ')?')) return 'Cancelled';
+    next = {...next, layouts:{...before.layouts, [value]:readProfile(exportActive()).layout}};
+  } else if (action === 'reset') {
+    if (!confirm('Restore defaults for slot ' + slot + ' and remove its custom buffs?')) return 'Cancelled';
+    delete names[slot];
+    Object.assign(next,structuredClone(DefaultCooldownWinConfig));
+  } else throw Error('Unknown action.');
+  cooldownWinConfig = next;
+  try { saveCooldownWinConfig(); } catch (err) { cooldownWinConfig = before; throw err; }
+  if (action === 'reset' || action === 'import') sendCooldownWinContent();
+  return action === 'copy' ? 'Copied to slot ' + value + '.' : 'Profile saved.';
 }
 
 // Keep the active layout in the original fields for compatibility with v0.1.x.
@@ -217,7 +281,7 @@ function sendCooldownWinContent() {
     }
 
     content += `
-      <div class="cooldownContainer">
+      <div class="cooldownContainer" style="--warning-inset: ${43 - Number(radius)}px">
         ${exCricle}
         <div class="cooldownCircle${c.reverse ? ' reverseCircle' : ''}" style="z-index: 1;">
           <svg xmlns="http://www.w3.org/2000/svg">
@@ -246,7 +310,7 @@ function sendCooldownWinContent() {
     if (c.exCircleId) {
       circles.push(c.exCircleId);
     }
-    configs[id] = c;
+    configs[id] = {...c, warningSeconds:warningSeconds(id)};
   }
 
   const result = {
@@ -503,8 +567,19 @@ export function resetCooldownWinConfig() {
   fs.rmSync(configPath, {force : true});
 }
 
-export function setCooldownWinConfig(keys: [ string ], value: any) {
+export function setCooldownWinConfig(keys: string[], value: any) {
   try {
+    if (keys[2] === 'warningSeconds') {
+      const id = keys[1];
+      if (keys.length !== 3 || keys[0] !== 'cooldowns' || !warningOptions.includes(value) ||
+          !barConfigs().some(c => c.id === id)) return false;
+      const entry = cooldownWinConfig.cooldowns[id];
+      const previous = entry.warningSeconds;
+      entry.warningSeconds = value;
+      try { saveCooldownWinConfig(); } catch (err) { entry.warningSeconds = previous; throw err; }
+      if (isWindowValid(window)) window.webContents.send('onAppData', 'buffWarning', {id, value});
+      return true;
+    }
     let obj = cooldownWinConfig;
     for (const i in keys) {
       const k = keys[i];
@@ -582,6 +657,9 @@ export function sendCooldownWinSettingContent(settingWin: BrowserWindow) {
         <td class="tdDragHandle">${TdDragHandleDiv}</td>
         <td class="tdSkillIcon"><div>${icon}</div></td>
         <td class="tdName"><div>${settingName}</div></td>
+        <td><select class="buffWarning" data-id="${c.id}" aria-label="Expiry alert ${c.id}">
+          ${warningOptions.map(sec => `<option value="${sec}"${sec === warningSeconds(c.id) ? ' selected' : ''}>${sec ? sec + 's' : 'Off'}</option>`).join('')}
+        </select></td>
         <td><input type="checkbox" class="cooldownCheckbox" id="${id}" value="${c.id}" ${
         enabled ? 'checked' : ''} /><label for="${id}"></label></td>
       </tr>`;
@@ -620,15 +698,24 @@ export function sendCooldownWinSettingContent(settingWin: BrowserWindow) {
         <tr><td colspan="4">
           <div class="buffPresets" role="group" aria-label="Buff bar presets">
             ${layoutSlots.map(slot => `<button type="button" data-slot="${slot}"
-              aria-pressed="${slot === activeLayout()}">Preset ${slot}</button>`).join('')}
+              aria-pressed="${slot === activeLayout()}">${safeLabel(profileName(slot))}</button>`).join('')}
           </div>
-          <div class="presetHint">Changes save automatically. New presets copy the current bar.</div>
+          <div class="profileTools" data-active="${activeLayout()}">
+            <div><input maxlength="24" id="profileName" aria-label="Profile name" placeholder="Profile name">
+            <button data-action="rename">Rename</button>
+            <select id="copyTo" aria-label="Copy destination">${layoutSlots.filter(n => n !== activeLayout()).map(n => `<option value="${n}">${n} · ${safeLabel(profileName(n))}</option>`).join('')}</select>
+            <button data-action="copy">Copy to</button></div>
+            <div><button data-action="import">Import JSON</button><button data-action="export">Export JSON</button>
+            <button data-action="reset">Reset profile</button><span role="status" id="profileStatus"></span></div>
+          </div>
+          <div class="presetHint">Expiry alerts add an orange ring. Cooldowns and Harmony waiting are excluded.</div>
         </td></tr>
         ${scaleSliderContent}
         ${radiusSliderContent}
         </tbody>
       </table>
       <table class="settingTable table-dragable" id="cooldownTable">
+        <thead><tr class="warningHeader"><th colspan="3" class="tdName">Buff</th><th>Expiry alert</th><th>Show</th></tr></thead>
         <tbody class="singleRow">
         ${cooldownCheckboxContent}
         </tbody>

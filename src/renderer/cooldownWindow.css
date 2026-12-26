@@ -161,3 +161,14 @@ div.cooldownCenter .timedBuffIcon img {
 .customDisc { position: absolute; border-radius: 50%; background: radial-gradient(#375776,#142436); z-index: -3; }
 .customLabel { max-width: 88px; overflow: hidden; text-overflow: ellipsis; }
 .timedBuffStacks:empty { display: none; }
+
+.cooldownContainer.expiring::after {
+  content: '';
+  position: absolute;
+  inset: var(--warning-inset, 0px);
+  border-radius: 50%;
+  border: 3px solid #ff972e;
+  box-shadow: 0 0 5px #ff922a;
+  pointer-events: none;
+  z-index: 2;
+}

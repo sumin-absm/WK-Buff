@@ -1,3 +1,4 @@
+import {showExpiryAlert} from './expiryAlert';
 import {
   perfectHarmonyActiveId, perfectHarmonyWaitingId, phantomArrowResetId, phantomArrowStackId, statSymphonyBuffs,
   type TimedBuff, type TimedBuffSnapshot,
@@ -9,6 +10,7 @@ type TimerView = {
   text: HTMLElement;
   circumference: number;
   prefix: string;
+  tile: Element | null;
   stack?: HTMLElement | null;
 };
 
@@ -37,12 +39,16 @@ function createTimerView(id: string, textId: string, prefix = ''): TimerView {
   const text = document.getElementById(textId);
   const circumference = 2 * Math.PI * circle.r.baseVal.value;
   circle.style.strokeDasharray = String(circumference);
-  return {id, circle, text, circumference, prefix, stack:document.getElementById('customStack_' + id)};
+  return {id, circle, text, circumference, prefix, tile:prefix ? null : circle.closest('.cooldownContainer'), stack:document.getElementById('customStack_' + id)};
 }
 
 function updateTimerView(view: TimerView, timer: TimedBuff | undefined, now: number) {
   const remaining = timer && timer.endTime > now ? timer.endTime - now :
       (timer?.hasUntimedEffect ? Infinity : 0);
+  if (view.tile) {
+    const waiting = view.id === perfectHarmonyWaitingId && view.circle.classList.contains('perfectHarmonyWaiting');
+    view.tile.classList.toggle('expiring', showExpiryAlert(remaining, state.configs[view.id]?.warningSeconds, waiting));
+  }
   const hasCountdown = Number.isFinite(remaining);
   const fraction = remaining > 0 ? (hasCountdown ? Math.min(1, remaining / timer.duration) : 1) : 0;
   view.circle.style.strokeDashoffset = String(view.circumference * (1 - fraction));
@@ -137,6 +143,9 @@ function setupRenderTick() {
         updateProgress(i);
       }
 
+      const tracked = state.circles[parentId];
+      state.cds[parentId].tile?.classList.toggle('expiring',
+          showExpiryAlert(tracked?.duration > 0 ? tracked.endTime - now : 0, state.configs[parentId].warningSeconds));
       const resetTextOnTimeoutId = state.configs[parentId].resetTextOnTimeoutId;
       if (state.circles[resetTextOnTimeoutId] && state.circles[resetTextOnTimeoutId].endTime &&
           now > state.circles[resetTextOnTimeoutId].endTime) {
@@ -189,6 +198,7 @@ function initialize(data) {
       continue;
     }
     state.cds[c.id] = {
+      tile : document.getElementById(c.id)?.closest('.cooldownContainer'),
       idsToUpdate : {},
     };
     // use a dict to track buffIdWatchList
@@ -299,6 +309,9 @@ export function cooldownWindowRenderMain() {
       notifySize();
     }
 
+    if (what === 'buffWarning' && state.configs?.[data.id]) {
+      state.configs[data.id].warningSeconds = data.value;
+    }
     if (what == 'setCooldown') {
       handleSetCooldown(data);
     }

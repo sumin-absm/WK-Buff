@@ -12,7 +12,26 @@ function setupToggleSwitch(inputId: string, keys: any, currentValue: boolean) {
   e.prop('checked', currentValue);
 }
 
-function initialize(config) {
+function initialize() {
+  const tools = document.querySelector<HTMLElement>('.profileTools')!;
+  const slot = Number(tools.dataset.active);
+  const name = document.querySelector<HTMLInputElement>('#profileName')!;
+  name.value = document.querySelector('.buffPresets [aria-pressed="true"]')?.textContent ?? '';
+  tools.querySelectorAll<HTMLButtonElement>('button').forEach(button => {
+    button.onclick = async () => {
+      const value = button.dataset.action === 'copy' ? Number($('#copyTo').val()) : name.value;
+      const message = await window.electronApi.profileAction(button.dataset.action, value, slot);
+      $('#profileStatus').text(message);
+    };
+  });
+  $('select.buffWarning').on('change', async function() {
+    const saved = await window.electronApi.setCooldownWinConfig(
+        ['cooldowns', this.dataset.id, 'warningSeconds'], Number(this.value));
+    if (!saved) {
+      this.value = this.dataset.saved ?? this.querySelector('option[selected]').value;
+      $('#profileStatus').text('Could not save alert.');
+    } else this.dataset.saved = this.value;
+  });
   $('.buffPresets button').on('click', function() {
     window.electronApi.setCooldownWinConfig(['activeLayout'], Number(this.dataset.slot));
   });
@@ -112,7 +131,7 @@ function setupTableDragHandles() {
 }
 
 function updateTableOrder() {
-  $('.table-dragable#cooldownTable tr').each((i, element) => {
+  $('.table-dragable#cooldownTable tbody tr').each((i, element) => {
     const id = $(element).attr('id');
     if (id != undefined) {
       window.electronApi.setCooldownWinConfig([ 'cooldowns', id.toString(), 'order' ], i);
