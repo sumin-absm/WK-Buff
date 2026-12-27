@@ -1,3 +1,4 @@
+import {createCombatHistory} from './combatHistory';
 import {cleanName, readProfile, warningOptions} from './profiles';
 import {BrowserWindow, dialog, screen} from 'electron';
 import fs from 'node:fs';
@@ -68,7 +69,7 @@ export function profileAction(win: BrowserWindow, action: string, value: any, sl
     readProfile(data);
     const dest = dialog.showSaveDialogSync(win, {filters, defaultPath:'WK-Buff-profile-' + slot + '.json'});
     if (!dest) return 'Cancelled';
-    if (!dest.toLowerCase().endsWith('.json') || path.basename(dest).toLowerCase() === 'cooldownwinconfig.json')
+    if (!dest.toLowerCase().endsWith('.json') || ['cooldownwinconfig.json','combathistory.json'].includes(path.basename(dest).toLowerCase()))
       throw Error('Choose a separate .json file.');
     fs.writeFileSync(dest, JSON.stringify(data,null,2), 'utf8');
     return 'Profile exported.';
@@ -492,6 +493,22 @@ export function setupWinLocation(keys: [ string ], win) {
   });
 }
 
+let combatHistory: ReturnType<typeof createCombatHistory> | undefined;
+
+function trackedBuffs() {
+  const buffs = barConfigs().filter(c => !c.disable && cooldownWinConfig.cooldowns[c.id]?.enable);
+  sortCooldownConfigs(buffs);
+  return buffs.map(c => ({id:c.id, name:c.custom ? buffName(c.id) : c.timerLabel || buffName(c.id)}));
+}
+
+export function combatAction(command:string, key?:number) {
+  return combatHistory?.action(command,key);
+}
+
+export function finishCombat() {
+  combatHistory?.end('Exit');
+}
+
 export function cooldownWinInit(w: BrowserWindow) {
   if (!w) return;
 
@@ -501,6 +518,15 @@ export function cooldownWinInit(w: BrowserWindow) {
   };
   shimEventHooks.timedBuffEvent['cooldownWin'] = sendTimedBuffs;
   loadConfig();
+  combatHistory ??= createCombatHistory(path.join(getAppInstalledPath(),'combatHistory.json'),trackedBuffs,
+    () => cooldownWinConfig.autoRecord !== false, enabled => {
+      const previous = cooldownWinConfig.autoRecord;
+      cooldownWinConfig.autoRecord = enabled;
+      try { saveCooldownWinConfig(); } catch (error) {
+        cooldownWinConfig.autoRecord = previous;
+        throw error;
+      }
+    });
   setupMouseCheck();
   setupWinLocation([ 'windowLocation' ], window);
 

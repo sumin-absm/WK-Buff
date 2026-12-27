@@ -1,7 +1,7 @@
 {
   "name": "wk-buff",
   "productName": "WK-Buff",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "author": "Snow",
   "main": "./out/main/main.js",
   "win": {
@@ -16,6 +16,7 @@
   },
   "scripts": {
     "start": "electron-vite preview",
+    "test:combat": "node --test scripts/combat.test.mjs",
     "dev": "electron-vite dev",
     "debug": "electron-vite dev -- -debug",
     "debuglog": "electron-vite dev -- log -debug",

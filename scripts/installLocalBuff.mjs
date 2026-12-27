@@ -18,7 +18,7 @@ export function installLocalBuff(source, root) {
     }
     fs.cpSync(source, next, {
       recursive: true,
-      filter: file => !file.endsWith('Config.json'),
+      filter: file => !file.endsWith('Config.json') && path.basename(file) !== 'combatHistory.json',
     });
     if (installed) fs.renameSync(target, backup);
     try {

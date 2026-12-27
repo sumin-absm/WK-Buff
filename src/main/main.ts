@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import {profileName, profileAction, buffFinder, activeLayout, layoutSlots, switchLayout, cooldownWinInit, getCooldownWinBounds, resetCooldownWinConfig, resetOverlayPositions, sendCooldownWinSettingContent, setCooldownWinConfig, setCooldownWinState} from './cooldownWin';
+import {combatAction, finishCombat, profileName, profileAction, buffFinder, activeLayout, layoutSlots, switchLayout, cooldownWinInit, getCooldownWinBounds, resetCooldownWinConfig, resetOverlayPositions, sendCooldownWinSettingContent, setCooldownWinConfig, setCooldownWinState} from './cooldownWin';
 import {cooldownWinMode} from './cooldownWinMode';
 import {mechHelperInit, setMechHelperState} from './mechHelper';
 // import {jp} from './locales/jp';
@@ -573,6 +573,11 @@ async function startApp() {
 
   ipcMain.handle('reloadConfig', () => reloadConfig());
 
+  app.on('before-quit', finishCombat);
+  ipcMain.handle('combatAction', (event, command, key) => {
+    if (!isWindowValid(cooldownWinSettingWin) || event.sender !== cooldownWinSettingWin.webContents) return;
+    return combatAction(command, key);
+  });
   ipcMain.handle('profileAction', (event, action, value, slot) => {
     const win = cooldownWinSettingWin;
     if (!isWindowValid(win) || event.sender !== win.webContents) return;

@@ -21,6 +21,24 @@
       <div class="titleBarButtonRight appVersion"></div>
     </div>
     <div class="mainWindow scrollable" id="settingWindow">
+      <details id="combat">
+        <summary>Combat analysis <span id="combatState"></span></summary>
+        <div class="combatTools">
+          <label><input type="checkbox" id="combatAuto"> Auto record</label>
+          <button type="button" id="combatButton" disabled>Start manual</button>
+        </div>
+        <p id="combatHint">Auto records your own damage. Manual recording includes downtime.</p>
+        <div id="combatError" role="status"></div>
+        <label class="combatPicker">History
+          <select id="combatHistory" aria-label="Combat history"></select>
+        </label>
+        <div id="combatInfo"></div>
+        <div class="combatRow combatAxis" id="combatAxis" hidden>
+          <span>Buff</span><span><span>0:00</span><span id="combatMid"></span><span id="combatEnd"></span></span>
+          <span>Active</span><span>Uptime</span>
+        </div>
+        <div id="combatRows"></div>
+      </details>
       <details id="finder">
         <summary>Live buff finder &amp; custom buffs</summary>
         <p>Recent effects on your character. Select a result or enter a buff ID below.</p>

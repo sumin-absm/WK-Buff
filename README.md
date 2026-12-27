@@ -1,4 +1,4 @@
-# WK-Buff v0.4.0
+# WK-Buff v0.5.0
 
 A Windows overlay for tracking buffs, internal cooldowns, and stacks in **Blue Protocol: Star Resonance**. Built on Nappo Meter.
 
@@ -18,10 +18,10 @@ A Windows overlay for tracking buffs, internal cooldowns, and stacks in **Blue P
 
 ## Download and run
 
-- **Release asset** `WK-Buff-v0.4.0-win-x64.zip`
+- **Release asset** `WK-Buff-v0.5.0-win-x64.zip`
 - **Requirements** Windows x64, [Npcap](https://npcap.com/#download), and [.NET 10 Runtime for Windows x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)
 
-1. Download the ZIP from [GitHub Releases](https://github.com/sumin-absm/WK-Buff/releases/tag/v0.4.0).
+1. Use the ZIP for this build. Published builds are available on [GitHub Releases](https://github.com/sumin-absm/WK-Buff/releases).
 2. Extract the entire ZIP to a writable folder. Keep `WK-Buff.exe` alongside `resources`, `locales`, and the bundled DLLs.
 3. Run `WK-Buff.exe`, then trigger a supported buff in the game.
 4. Hover over the overlay's drag handle to reveal the settings and exit buttons. Use the settings to choose and reorder buffs.
@@ -29,6 +29,14 @@ A Windows overlay for tracking buffs, internal cooldowns, and stacks in **Blue P
 To keep your overlay settings when upgrading, close the app and copy `cooldownWinConfig.json` from the previous folder into the new one.
 
 The bundled Node-API host runs the packet decoder on .NET 10. The upstream decoder assembly was compiled for `net8.0-windows`.
+
+## Combat analysis
+
+Open **Settings → Combat analysis**. Auto record starts on your first outgoing damage hit. After 10 seconds without another hit, the saved fight ends at the last hit. A single hit gets a one-second window. Use **Start manual** before a pull and **Finish & save** after it to include downtime. Death, a character or server change, and normal app exit also end recording. Turn off **Auto record** between fights to record manually only.
+
+The timeline tracks the buffs enabled at the start, even if you switch presets. Green segments show active time. Hover over them for start and end times. Uptime is the total active time divided by fight duration. Overlapping effects count once. Perfect Harmony excludes waiting, Vigor Spike excludes cooldown and Phantom Arrow measures the stack reset window. Missing events can affect the results, especially for untimed effects.
+
+**History** keeps the last 30 completed fights in `combatHistory.json` beside the app. It includes timestamps, buff IDs, labels and active intervals. It stays out of profile exports. Copy this file along with your settings when upgrading.
 
 ## Profiles and expiry alerts
 
@@ -58,7 +66,7 @@ Right-click the icon to reset window positions on the primary monitor, check Git
 
 ## Verification
 
-Replay tests covered Stat Symphony stack changes, Perfect Harmony's ring colors, and Phantom Arrow's cooldown reduction and 60-second refresh. Previous package tests also verified two-row layout, Settings and Exit click handling, and the .NET 10 decoder. Live in-game verification is pending.
+Simulated fights covered automatic and manual recording, overlapping effects, early removal, death, and saved history. Replay tests covered Stat Symphony stack changes, Perfect Harmony's ring colors, and Phantom Arrow's cooldown reduction and 60-second refresh. Previous package tests also verified two-row layout, Settings and Exit click handling, and the .NET 10 decoder. Live in-game verification is pending.
 
 ## Credits and licenses
 

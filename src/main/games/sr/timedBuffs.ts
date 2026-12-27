@@ -300,11 +300,6 @@ export function createTimedBuffTracker(onChange: () => void) {
     update,
     removeInstance,
     idForInstance,
-    clearPhantomArrow() {
-      phantomArrowProcTime = 0;
-      for (const id of phantomArrowIds) delete timers[id];
-      onChange();
-    },
     snapshot(): TimedBuffSnapshot {
       const visible = {...timers};
       const reset = timers[phantomArrowResetId];
@@ -333,8 +328,10 @@ export function createTimedBuffTracker(onChange: () => void) {
       }
       return {timers : visible, statSymphonyStacks : statSymphonyStack?.count};
     },
-    clear() {
-      timers = {};
+    clear({keepVigorCooldown = false} = {}) {
+      // Never carry active effects into another life. A recharge is independent of uptime.
+      const cooldown = timers[vigorCooldownId];
+      timers = keepVigorCooldown && cooldown ? {[vigorCooldownId]:cooldown} : {};
       overlapping.clear();
       statSymphonyStack = undefined;
       phantomArrowProcTime = 0;

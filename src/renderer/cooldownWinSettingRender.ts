@@ -1,3 +1,4 @@
+import {setupCombat} from './combatRender';
 import {localize, setLocalizationTable} from './localization';
 import {resizeWindowHeight} from './resizeWindow';
 
@@ -221,6 +222,7 @@ function setupFinder() {
 }
 
 export function cooldownWinSettingRenderMain() {
+  setupCombat();
   setupFinder();
   window.electronApi.onAppData((what: string, data: any) => {
     if (what == 'localizationTable') {

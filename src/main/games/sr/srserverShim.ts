@@ -56,6 +56,9 @@ function newDamageEvent(
     seasonStrength = characterInfo.seasonStrength;
   }
   const isMe = currentUserUuid.shiftRight(16).toString() == characterId;
+  if (isPlayer && Number(damage) > 0 && isCurrentPlayer(characterId)) {
+    for (const fn of Object.values(shimEventHooks.combatHit)) fn();
+  }
   const e = {
     'TimestampMs' : ts,
     'SequenceNumber' : 0,
@@ -90,9 +93,10 @@ function newDamageEvent(
 
 function deadEvent(ts, characterId) {
   if (isCurrentPlayer(characterId)) {
+    for (const fn of Object.values(shimEventHooks.combatEnd)) fn('Death');
     liveBuffs.clear();
     notifyLive();
-    timedBuffTracker.clearPhantomArrow();
+    timedBuffTracker.clear({keepVigorCooldown:true});
   }
   const e = {
     'TimestampMs' : ts,
@@ -310,6 +314,7 @@ function currentUserUuidHook(uuid) {
   const changed = !currentUserUuid.eq(uuid);
   currentUserUuid = uuid;
   if (changed) {
+    for (const fn of Object.values(shimEventHooks.combatEnd)) fn('Character changed');
     liveBuffs.clear();
     timedBuffTracker.clear();
     notifyLive();
@@ -377,6 +382,7 @@ function serverChangeHook() {
   };
   pushEvent(e);
 
+  for (const fn of Object.values(shimEventHooks.combatEnd)) fn('Server changed');
   liveBuffs.clear();
   timedBuffTracker.clear();
   for (const i in shimEventHooks.serverChangeEvent) {
@@ -456,6 +462,8 @@ export const shimEventHooks: {[key: string]: {[key: string]: (...args: any[]) =>
   serverChangeEvent : {},
   timedBuffEvent : {},
   liveBuffEvent : {},
+  combatHit : {},
+  combatEnd : {},
 };
 
 export const srserverShim = {

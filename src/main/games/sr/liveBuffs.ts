@@ -44,6 +44,14 @@ export function createLiveBuffs() {
     }
     return active;
   }
+  // Uptime covers the union of all instances, including overlapping applications.
+  function endTimes(now:number) {
+    const ends = new Map<string,number>();
+    for (const e of live.values()) {
+      if (valid(e,now)) ends.set(e.id,Math.max(ends.get(e.id) ?? 0, e.hasUntimedEffect ? Infinity : e.endTime));
+    }
+    return ends;
+  }
   function list(now: number) {
     const active = current(now);
     return Array.from(recent.values()).reverse().map(e => {
@@ -51,7 +59,7 @@ export function createLiveBuffs() {
       return {id:e.id, stacks:(a ?? e).stacks, remaining:a ? (a.hasUntimedEffect ? -1 : a.endTime - now) : 0};
     });
   }
-  return {observe, remove, current, list, clear() {live.clear(); recent.clear();}};
+  return {observe, remove, current, endTimes, list, clear() {live.clear(); recent.clear();}};
 }
 export const liveBuffs = createLiveBuffs();
 
